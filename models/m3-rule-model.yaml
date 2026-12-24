@@ -1,0 +1,168 @@
+model_type: RULE
+version: '1.0'
+domain: 族谱管理
+rules:
+- id: RULE-PERSON-DELETE-ELIGIBLE
+  code: R-01
+  name: 人员删除拦截校验
+  ruleType: VALIDATION
+  description: R-01：目标人员不存在有效亲属关系或家庭引用时允许作废（refCount 为外部统计的引用总数）
+  inputParams:
+  - name: refCount
+    type: Integer
+    sourceField: QualityIssue/refStat.refCount
+    required: true
+  outputType: Boolean
+  expression: refCount == 0
+  reusedBy:
+  - Person_Archive
+  version: '1.0'
+- id: RULE-IMPORT-SUBMIT-ELIGIBLE
+  code: R-02
+  name: 导入批次提交审核资格校验
+  ruleType: VALIDATION
+  description: R-02：批次为草稿、明细非空且字段映射包含姓名/世代/性别
+  inputParams:
+  - name: batchStatus
+    type: String
+    sourceField: ImportBatch.batchStatus
+    required: true
+  - name: lineCount
+    type: Integer
+    sourceField: ImportLine.count
+    required: true
+  - name: hasName
+    type: Boolean
+    sourceField: ImportBatch.fieldMapping
+    required: true
+  - name: hasGeneration
+    type: Boolean
+    sourceField: ImportBatch.fieldMapping
+    required: true
+  - name: hasGender
+    type: Boolean
+    sourceField: ImportBatch.fieldMapping
+    required: true
+  outputType: Boolean
+  expression: batchStatus == '草稿' && lineCount > 0 && hasName && hasGeneration && hasGender
+  reusedBy:
+  - Import_Submit
+  version: '1.0'
+- id: RULE-BRANCH-DELETE-ELIGIBLE
+  code: R-03
+  name: 分支删除资格校验
+  ruleType: VALIDATION
+  description: R-03：目标分支不存在有效下级子分支（childBranchCount 为统计值）
+  inputParams:
+  - name: childBranchCount
+    type: Integer
+    sourceField: Branch.childCount
+    required: true
+  outputType: Boolean
+  expression: childBranchCount == 0
+  reusedBy:
+  - Branch_Delete
+  version: '1.0'
+- id: RULE-IMPORT-DEDUP-MATCH
+  code: R-04
+  name: 导入人员去重匹配规则
+  ruleType: VALIDATION
+  description: R-04：导入行在库内匹配到的已有人员数量（matchedExistingCount 由六维口径查询得出），>0 表示重复跳过
+  inputParams:
+  - name: matchedExistingCount
+    type: Integer
+    sourceField: Person.matchCount
+    required: true
+  outputType: Boolean
+  expression: matchedExistingCount > 0
+  reusedBy:
+  - Import_WritePersons
+  version: '1.0'
+- id: RULE-CHECK-GEN-SPAN
+  code: R-05
+  name: 父子世代跨度异常判定
+  ruleType: VALIDATION
+  description: R-05：子世代减父世代不等于 1 则异常
+  inputParams:
+  - name: parentGeneration
+    type: Integer
+    sourceField: Person.generation
+    required: true
+  - name: childGeneration
+    type: Integer
+    sourceField: Person.generation
+    required: true
+  outputType: Boolean
+  expression: childGeneration - parentGeneration != 1
+  reusedBy:
+  - Issue_Scan
+  - Issue_FixSpan
+  version: '1.0'
+- id: RULE-CHECK-DUP-NAME
+  code: R-06
+  name: 同世代重名判定
+  ruleType: VALIDATION
+  description: R-06：同姓名同世代正常人员数 >= 2
+  inputParams:
+  - name: sameNameSameGenCount
+    type: Integer
+    sourceField: Person.groupCount
+    required: true
+  outputType: Boolean
+  expression: sameNameSameGenCount >= 2
+  reusedBy:
+  - Issue_Scan
+  - Issue_MergePerson
+  version: '1.0'
+- id: RULE-CHECK-ORPHAN
+  code: R-07
+  name: 孤立人员判定
+  ruleType: VALIDATION
+  description: R-07：无亲属关系边且非分支起始人员
+  inputParams:
+  - name: relationCount
+    type: Integer
+    sourceField: Kinship.count
+    required: true
+  - name: branchStartCount
+    type: Integer
+    sourceField: Branch.startCount
+    required: true
+  outputType: Boolean
+  expression: relationCount == 0 && branchStartCount == 0
+  reusedBy:
+  - Issue_Scan
+  - Issue_DeleteOrphan
+  version: '1.0'
+- id: RULE-PERSON-HAS-DAUGHTER-DETAIL
+  code: R-08
+  name: 关联女儿详情存在性判定
+  ruleType: VALIDATION
+  description: R-08：该人员下存在有效女儿详情时触发归档联动
+  inputParams:
+  - name: daughterDetailCount
+    type: Integer
+    sourceField: DaughterDetail.count
+    required: true
+  outputType: Boolean
+  expression: daughterDetailCount > 0
+  reusedBy:
+  - Person_Archive
+  - Issue_DeleteOrphan
+  version: '1.0'
+- id: RULE-NO-UNRESOLVED-HARD-ISSUE
+  code: R-09
+  name: 无未处理硬错判定
+  ruleType: VALIDATION
+  description: R-09：不存在严重度为硬错且状态为待处理的问题（unhandledHardCount 为统计值）
+  inputParams:
+  - name: unhandledHardCount
+    type: Integer
+    sourceField: QualityIssue.unhandledHardCount
+    required: true
+  outputType: Boolean
+  expression: unhandledHardCount == 0
+  reusedBy:
+  - FLOW-CLAN-BUILD
+  - FLOW-CLAN-EXPORT
+  version: '1.0'

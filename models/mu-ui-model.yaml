@@ -1,0 +1,1821 @@
+model_type: UI
+version: '1.0'
+domain: 族谱管理
+application:
+  name: 脉迹 KinTrace
+  menus:
+  - menuId: menu-group-overview
+    name: 工作台与总览
+    children:
+    - menuId: menu-dashboard
+      name: 统计总览
+      screenRef: frmDashboard
+    - menuId: menu-person-query
+      name: 族谱成员查询
+      screenRef: frmPersonQuery
+  - menuId: menu-group-master
+    name: 族谱主数据
+    children:
+    - menuId: menu-person-maint
+      name: 成员档案管理
+      screenRef: frmPersonMaintain
+    - menuId: menu-branchmaintain
+      name: 分支房派管理
+      screenRef: frmBranchMaintain
+    - menuId: menu-genset-maint
+      name: 字辈表管理
+      screenRef: frmGenSetMaintain
+  - menuId: menu-group-kinship
+    name: 亲属与家庭
+    children:
+    - menuId: menu-relationmaintain
+      name: 亲属关系管理
+      screenRef: frmRelationMaintain
+    - menuId: menu-daughtermaintain
+      name: 女儿详情管理
+      screenRef: frmDaughterMaintain
+    - menuId: menu-eventmaintain
+      name: 人生事件管理
+      screenRef: frmEventMaintain
+    - menuId: menu-family-maint
+      name: 婚姻家庭管理
+      screenRef: frmFamilyMaintain
+  - menuId: menu-group-collect
+    name: 数据采集与审核
+    children:
+    - menuId: menu-import-audit
+      name: 导入批次审核
+      screenRef: frmImportAudit
+    - menuId: menu-import-maint
+      name: 批量录入与导入
+      screenRef: frmImportMaintain
+  - menuId: menu-group-gov
+    name: 数据治理与工具
+    children:
+    - menuId: menu-issue-maint
+      name: 数据校验中心
+      screenRef: frmIssueMaintain
+    - menuId: menu-replacemaintain
+      name: 词条管理
+      screenRef: frmReplaceMaintain
+    - menuId: menu-kinship-calc
+      name: 五服计算器
+      screenRef: frmKinshipCalc
+  - menuId: menu-group-report
+    name: 统计报表
+    children:
+    - menuId: menu-branch-stats
+      name: 分支人口汇总报表
+      screenRef: frmBranchStats
+    - menuId: menu-issue-stats
+      name: 校验问题分布报表
+      screenRef: frmIssueStats
+  - menuId: menu-group-export-ops
+    name: 成谱与系统运维
+    children:
+    - menuId: menu-project-export
+      name: 成谱设置与导出
+      screenRef: frmProjectSetting
+    - menuId: menu-data-ops
+      name: 备份恢复与重置
+      screenRef: frmDataOps
+screens:
+- screenId: frmDashboard
+  name: 统计总览
+  screenType: QUERY_LIST
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 统计总览                                                           │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 所属分支:[pslBranch]   仅主列表:(cboMainOnly)     [btnQuery 刷新]   │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 核心指标（REP-05）：总人数 世代数 分支数 男 女 在世 已故（卡片展示）│
+
+    │ @grdGenStats（REP-02 世代分布表）                                   │
+
+    │  世代 | 男性人数 | 女性人数 | 总人数 | 在世人数 | 已故人数          │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: pslBranch
+    type: POPUP_SELECT
+    label: 所属分支
+    io: I
+    required: false
+    dataBinding: Person.branchId
+  - id: cboMainOnly
+    type: COMBO
+    label: 仅在主列表显示
+    io: I
+    required: false
+    dataBinding: Person.showInMain
+  - id: grdGenStats
+    type: GRID
+    label: 世代人口分布
+    io: O
+    required: false
+    dataSource: REP-02
+  - id: btnQuery
+    type: BUTTON
+    label: 刷新
+  actions:
+  - actionId: actQueryOverview
+    name: 查询总览指标
+    behaviorRef: Person_OverviewStats
+    actionType: BUTTON
+    permissionRef:
+    - PERM-Q-STATS-OVERVIEW
+  - actionId: actQueryGen
+    name: 查询世代分布
+    behaviorRef: Person_StatsByGeneration
+    actionType: BUTTON
+    permissionRef:
+    - PERM-Q-STATS-GEN
+- screenId: frmPersonQuery
+  name: 族谱成员综合查询
+  screenType: QUERY_LIST
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 族谱成员综合查询                                    [btnExport 导出]│
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 姓名:[txtName]      性别:(cboGender)          分支:[pslBranch]      │
+
+    │ 世代从:[numGenFrom] 世代到:[numGenTo]         类型:(cboPersonType)  │
+
+    │ 是否在世:(cboIsAlive) 仅主列表:(cboMainOnly)  [btnQuery 查询]       │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ @grdResult                                                         │
+
+    │  姓名 | 性别 | 世代 | 人员类型 | 分支 | 是否在世 | 公历出生         │
+
+    │ [分页: 共N条 | 第1/N页 | 上一页 | 下一页]                           │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtName
+    type: TEXTBOX
+    label: 姓名
+    io: I
+    required: false
+    dataBinding: Person.name
+  - id: cboGender
+    type: COMBO
+    label: 性别
+    io: I
+    required: false
+    dataBinding: Person.gender
+  - id: pslBranch
+    type: POPUP_SELECT
+    label: 所属分支
+    io: I
+    required: false
+    dataBinding: Person.branchId
+  - id: numGenFrom
+    type: NUMBER
+    label: 世代从
+    io: I
+    required: false
+    dataBinding: Person.generation
+  - id: numGenTo
+    type: NUMBER
+    label: 世代到
+    io: I
+    required: false
+    dataBinding: Person.generation
+  - id: cboPersonType
+    type: COMBO
+    label: 人员类型
+    io: I
+    required: false
+    dataBinding: Person.personType
+  - id: cboIsAlive
+    type: COMBO
+    label: 是否在世
+    io: I
+    required: false
+    dataBinding: Person.isAlive
+  - id: cboMainOnly
+    type: COMBO
+    label: 仅在主列表显示
+    io: I
+    required: false
+    dataBinding: Person.showInMain
+  - id: grdResult
+    type: GRID
+    label: 查询结果
+    io: O
+    required: false
+    dataSource: REP-01
+  - id: btnExport
+    type: BUTTON
+    label: 导出
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  actions:
+  - actionId: actQuery
+    name: 查询
+    behaviorRef: Person_QueryList
+    actionType: BUTTON
+    permissionRef:
+    - PERM-Q-PERSON-LIST
+  - actionId: actExport
+    name: 导出人员数据
+    behaviorRef: Export_PersonData
+    actionType: BUTTON
+    permissionRef:
+    - PERM-EXPORT-PERSON-DATA
+- screenId: frmPersonMaintain
+  name: 成员档案管理
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 成员档案管理                                        [btnAdd 新增] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 姓名:[txtKey]  分支:[pslBranch]   状态:(cboArchStatus) [btnQuery] │
+
+    │ @grdList：姓名|性别|世代|类型|分支|是否在世|[编辑][作废][恢复]     │
+
+    │ [分页: 共N条 | 上一页 | 下一页]                                    │
+
+    └────────────────────────────────────────────────────────────────────┘
+
+    （点击新增/编辑弹出以下对话框，页面本身不展示表单）
+
+    ┌─ 人员编辑对话框（单表 2 列，标签右对齐）────────────────────────────┐
+
+    │ 姓名:[txtName]            性别:(cboGender)                         │
+
+    │ 世代:[numGen]             人员类型:(cboPersonType)                 │
+
+    │ 分支:[pslBranch]          是否在世:(cboIsAlive)                    │
+
+    │ 字辈关联:[txtGenRel]      婚姻类型:(cboMarriageType)               │
+
+    │ 公历出生:{dtpBirthDate}   公历死亡:{dtpDeathDate}                  │
+
+    │ 农历出生:[txtLunarBirth]  农历死亡:[txtLunarDeath]                 │
+
+    │ 出生地点:[txtBirthPlace]  葬地:[txtBurialPlace]                    │
+
+    │ 排行:[numRank]            排序:[numSort]                           │
+
+    │ 过继类型:(cboAdoptType)   可信度:(cboReliability)                  │
+
+    │ 字:[txtZi]                号:[txtHao]                              │
+
+    │ 表:[txtBiao]              讳:[txtHui]                              │
+
+    │ 考:[txtKao]               妣:[txtBi]                               │
+
+    │ 曾用名:[txtFormer]        主列表显示:(chkShow)                     │
+
+    │ 领养说明:[txtAdoptNote]   卒因:[txtDeathCause]                     │
+
+    │ 功名荣誉:[txtHonor]       联系电话:[txtContact]                    │
+
+    │ 事迹简介:[txtaBio 占整行]                                         │
+
+    │ 备注:[txtaRemark 占整行]                                          │
+
+    │ [btnSaveDlg 保存]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 关键词
+    io: I
+    required: false
+    dataBinding: Person.name
+  - id: pslBranch
+    type: POPUP_SELECT
+    label: 分支筛选
+    io: I
+    required: false
+    dataBinding: Person.branchId
+  - id: cboArchStatus
+    type: COMBO
+    label: 档案状态筛选
+    io: I
+    required: false
+    dataBinding: Person.archiveStatus
+  - id: grdList
+    type: GRID
+    label: 成员列表
+    io: O
+    required: false
+    dataSource: REP-01
+  - id: txtName
+    type: TEXTBOX
+    label: 姓名
+    io: I_O
+    required: true
+    dataBinding: Person.name
+  - id: cboGender
+    type: COMBO
+    label: 性别
+    io: I_O
+    required: true
+    dataBinding: Person.gender
+  - id: numGen
+    type: NUMBER
+    label: 世代
+    io: I_O
+    required: true
+    dataBinding: Person.generation
+  - id: cboPersonType
+    type: COMBO
+    label: 人员类型
+    io: I_O
+    required: true
+    dataBinding: Person.personType
+  - id: pslBranch
+    type: POPUP_SELECT
+    label: 所属分支
+    io: I_O
+    required: false
+    dataBinding: Person.branchId
+  - id: cboIsAlive
+    type: COMBO
+    label: 是否在世
+    io: I_O
+    required: true
+    dataBinding: Person.isAlive
+  - id: txtGenRel
+    type: TEXTBOX
+    label: 字辈关联
+    io: I_O
+    required: false
+    dataBinding: Person.genNameRel
+  - id: cboMarriageType
+    type: COMBO
+    label: 婚姻类型
+    io: I_O
+    required: false
+    dataBinding: Person.marriageType
+  - id: dtpBirthDate
+    type: DATEPICKER
+    label: 公历出生
+    io: I_O
+    required: false
+    dataBinding: Person.birthDate
+  - id: dtpDeathDate
+    type: DATEPICKER
+    label: 公历死亡
+    io: I_O
+    required: false
+    dataBinding: Person.deathDate
+  - id: txtLunarBirth
+    type: TEXTBOX
+    label: 农历出生
+    io: I_O
+    required: false
+    dataBinding: Person.lunarBirth
+  - id: txtLunarDeath
+    type: TEXTBOX
+    label: 农历死亡
+    io: I_O
+    required: false
+    dataBinding: Person.lunarDeath
+  - id: txtBirthPlace
+    type: TEXTBOX
+    label: 出生地点
+    io: I_O
+    required: false
+    dataBinding: Person.birthPlace
+  - id: txtBurialPlace
+    type: TEXTBOX
+    label: 葬地
+    io: I_O
+    required: false
+    dataBinding: Person.burialPlace
+  - id: numRank
+    type: NUMBER
+    label: 排行
+    io: I_O
+    required: false
+    dataBinding: Person.rank
+  - id: numSort
+    type: NUMBER
+    label: 排序顺序
+    io: I_O
+    required: false
+    dataBinding: Person.sortOrder
+  - id: cboAdoptType
+    type: COMBO
+    label: 过继类型
+    io: I_O
+    required: true
+    dataBinding: Person.adoptionType
+  - id: cboReliability
+    type: COMBO
+    label: 可信度
+    io: I_O
+    required: true
+    dataBinding: Person.reliability
+  - id: txtZi
+    type: TEXTBOX
+    label: 字
+    io: I_O
+    required: false
+    dataBinding: Person.zi
+  - id: txtHao
+    type: TEXTBOX
+    label: 号
+    io: I_O
+    required: false
+    dataBinding: Person.hao
+  - id: txtBiao
+    type: TEXTBOX
+    label: 表
+    io: I_O
+    required: false
+    dataBinding: Person.biao
+  - id: txtHui
+    type: TEXTBOX
+    label: 讳
+    io: I_O
+    required: false
+    dataBinding: Person.hui
+  - id: txtKao
+    type: TEXTBOX
+    label: 考
+    io: I_O
+    required: false
+    dataBinding: Person.kao
+  - id: txtBi
+    type: TEXTBOX
+    label: 妣
+    io: I_O
+    required: false
+    dataBinding: Person.bi
+  - id: txtFormer
+    type: TEXTBOX
+    label: 曾用名
+    io: I_O
+    required: false
+    dataBinding: Person.formerName
+  - id: chkShow
+    type: CHECKBOX
+    label: 主列表显示
+    io: I_O
+    required: true
+    dataBinding: Person.showInMain
+  - id: txtAdoptNote
+    type: TEXTBOX
+    label: 领养说明
+    io: I_O
+    required: false
+    dataBinding: Person.adoptionNote
+  - id: txtDeathCause
+    type: TEXTBOX
+    label: 卒因
+    io: I_O
+    required: false
+    dataBinding: Person.deathCause
+  - id: txtHonor
+    type: TEXTBOX
+    label: 功名荣誉
+    io: I_O
+    required: false
+    dataBinding: Person.honor
+  - id: txtContact
+    type: TEXTBOX
+    label: 联系方式
+    io: I_O
+    required: false
+    dataBinding: Person.contact
+  - id: txtaBio
+    type: TEXTAREA
+    label: 事迹简介
+    io: I_O
+    required: false
+    dataBinding: Person.biography
+  - id: txtaRemark
+    type: TEXTAREA
+    label: 备注
+    io: I_O
+    required: false
+    dataBinding: Person.remark
+  - id: btnAdd
+    type: BUTTON
+    label: 新增
+  - id: btnQuery
+    type: BUTTON
+    label: btnQuery
+  - id: btnSaveDlg
+    type: BUTTON
+    label: 保存
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存人员
+    behaviorRef: Person_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-PERSON-SAVE
+  - actionId: actArchive
+    name: 作废人员
+    behaviorRef: Person_Archive
+    actionType: BUTTON
+    permissionRef:
+    - PERM-PERSON-ARCHIVE
+  - actionId: actRestore
+    name: 恢复已作废人员
+    behaviorRef: Person_Restore
+    actionType: BUTTON
+    permissionRef:
+    - PERM-PERSON-RESTORE
+- screenId: frmBranchMaintain
+  name: 分支房派管理
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 分支房派管理                                        [btnAdd 新增] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 关键词:[txtKey]                                [btnQuery 查询]     │
+
+    │ @grdList                                                           │
+
+    │  分支名称 | 上级分支 | 起始人员 | 世代偏移  |  [编辑] [删除] │
+
+    │ [分页: 共N条 | 上一页 | 下一页]                                    │
+
+    └────────────────────────────────────────────────────────────────────┘
+
+    （点击新增/编辑弹出以下对话框，页面本身不展示表单）
+
+    ┌─ 对话框内表单（单表 2 列，标签右对齐）─────────────────────────────┐
+
+    │ 分支名称:[txtName]      上级分支:[pslParent…]                              │
+
+    │ 分支类型:[txtBType]      起始人员:[pslStartP…]                             │
+
+    │ 世代偏移:[numOffset]                                                   │
+
+    │ [btnSaveDlg 保存]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 关键词筛选
+    io: I
+    required: false
+  - id: grdList
+    type: GRID
+    label: 数据列表
+    io: O
+    required: false
+  - id: txtName
+    type: TEXTBOX
+    label: 分支名称
+    io: I_O
+    required: true
+    dataBinding: Branch.name
+  - id: pslParent
+    type: POPUP_SELECT
+    label: 上级分支
+    io: I_O
+    required: false
+    dataBinding: Branch.parentBranchId
+  - id: txtBType
+    type: TEXTBOX
+    label: 分支类型
+    io: I_O
+    required: false
+    dataBinding: Branch.branchType
+  - id: pslStartP
+    type: POPUP_SELECT
+    label: 起始人员
+    io: I_O
+    required: false
+    dataBinding: Branch.startPersonId
+  - id: numOffset
+    type: NUMBER
+    label: 世代偏移
+    io: I_O
+    required: false
+    dataBinding: Branch.generationOffset
+  - id: btnAdd
+    type: BUTTON
+    label: 新增
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  - id: btnSaveDlg
+    type: BUTTON
+    label: 保存
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存分支
+    behaviorRef: Branch_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-BRANCH-SAVE
+  - actionId: actDelete
+    name: 删除分支
+    behaviorRef: Branch_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-BRANCH-DELETE
+- screenId: frmRelationMaintain
+  name: 亲属关系管理
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 亲属关系管理                                        [btnAdd 新增] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 关键词:[txtKey]                                [btnQuery 查询]     │
+
+    │ @grdList                                                           │
+
+    │  人员1 | 关系类型 | 人员2 | 子类  |  [编辑] [删除] │
+
+    │ [分页: 共N条 | 上一页 | 下一页]                                    │
+
+    └────────────────────────────────────────────────────────────────────┘
+
+    （点击新增/编辑弹出以下对话框，页面本身不展示表单）
+
+    ┌─ 对话框内表单（单表 2 列，标签右对齐）─────────────────────────────┐
+
+    │ 人员1:[pslP1…]      人员2:[pslP2…]                                     │
+
+    │ 关系类型:(cboRelType)      关系子类:(cboSubtype)                           │
+
+    │ 归属父亲:[pslBF…]                                                      │
+
+    │ [btnSaveDlg 保存]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 关键词筛选
+    io: I
+    required: false
+  - id: grdList
+    type: GRID
+    label: 数据列表
+    io: O
+    required: false
+  - id: pslP1
+    type: POPUP_SELECT
+    label: 人员1
+    io: I_O
+    required: true
+    dataBinding: Kinship.person1Id
+  - id: pslP2
+    type: POPUP_SELECT
+    label: 人员2
+    io: I_O
+    required: true
+    dataBinding: Kinship.person2Id
+  - id: cboRelType
+    type: COMBO
+    label: 关系类型
+    io: I_O
+    required: true
+    dataBinding: Kinship.relationType
+  - id: cboSubtype
+    type: COMBO
+    label: 关系子类
+    io: I_O
+    required: false
+    dataBinding: Kinship.relationSubtype
+  - id: pslBF
+    type: POPUP_SELECT
+    label: 归属父亲
+    io: I_O
+    required: false
+    dataBinding: Kinship.belongFatherId
+  - id: btnAdd
+    type: BUTTON
+    label: 新增
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  - id: btnSaveDlg
+    type: BUTTON
+    label: 保存
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存亲属关系
+    behaviorRef: Relation_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-RELATION-SAVE
+  - actionId: actDelete
+    name: 解除亲属关系
+    behaviorRef: Relation_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-RELATION-DELETE
+- screenId: frmDaughterMaintain
+  name: 女儿详情管理
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 女儿详情管理                                        [btnAdd 新增] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 关键词:[txtKey]                                [btnQuery 查询]     │
+
+    │ @grdList                                                           │
+
+    │  关联人员 | 丈夫姓名 | 出嫁时间  |  [编辑] [删除] │
+
+    │ [分页: 共N条 | 上一页 | 下一页]                                    │
+
+    └────────────────────────────────────────────────────────────────────┘
+
+    （点击新增/编辑弹出以下对话框，页面本身不展示表单）
+
+    ┌─ 对话框内表单（单表 2 列，标签右对齐）─────────────────────────────┐
+
+    │ 关联人员:[pslPerson…]      出嫁时间:[txtMarryOut]                          │
+
+    │ 丈夫姓名:[txtHusband]      夫家地址:[txtHAddr]                             │
+
+    │ 夫家公公:[txtHFather]      夫家联系方式:[txtHTel]                            │
+
+    │ 子嗣名字:[txtKids]                                                     │
+
+    │ [btnSaveDlg 保存]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 关键词筛选
+    io: I
+    required: false
+  - id: grdList
+    type: GRID
+    label: 数据列表
+    io: O
+    required: false
+  - id: pslPerson
+    type: POPUP_SELECT
+    label: 关联人员
+    io: I_O
+    required: true
+    dataBinding: DaughterDetail.personId
+  - id: txtMarryOut
+    type: TEXTBOX
+    label: 出嫁时间
+    io: I_O
+    required: false
+    dataBinding: DaughterDetail.marryOutTime
+  - id: txtHusband
+    type: TEXTBOX
+    label: 丈夫姓名
+    io: I_O
+    required: false
+    dataBinding: DaughterDetail.husbandName
+  - id: txtHAddr
+    type: TEXTBOX
+    label: 夫家地址
+    io: I_O
+    required: false
+    dataBinding: DaughterDetail.husbandAddr
+  - id: txtHFather
+    type: TEXTBOX
+    label: 夫家公公
+    io: I_O
+    required: false
+    dataBinding: DaughterDetail.husbandFather
+  - id: txtHTel
+    type: TEXTBOX
+    label: 夫家联系方式
+    io: I_O
+    required: false
+    dataBinding: DaughterDetail.husbandContact
+  - id: txtKids
+    type: TEXTBOX
+    label: 子嗣名字
+    io: I_O
+    required: false
+    dataBinding: DaughterDetail.childrenNames
+  - id: btnAdd
+    type: BUTTON
+    label: 新增
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  - id: btnSaveDlg
+    type: BUTTON
+    label: 保存
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存女儿详情
+    behaviorRef: DaughterDetail_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-DAUGHTER-SAVE
+  - actionId: actDelete
+    name: 删除女儿详情
+    behaviorRef: DaughterDetail_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-DAUGHTER-DELETE
+- screenId: frmEventMaintain
+  name: 人生事件管理
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 人生事件管理                                        [btnAdd 新增] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 关键词:[txtKey]                                [btnQuery 查询]     │
+
+    │ @grdList                                                           │
+
+    │  事件类型 | 所属人员 | 事件日期  |  [编辑] [删除] │
+
+    │ [分页: 共N条 | 上一页 | 下一页]                                    │
+
+    └────────────────────────────────────────────────────────────────────┘
+
+    （点击新增/编辑弹出以下对话框，页面本身不展示表单）
+
+    ┌─ 对话框内表单（单表 2 列，标签右对齐）─────────────────────────────┐
+
+    │ 事件类型:(cboEvType)      所属人员:[pslPerson…]                            │
+
+    │ 所属家庭:[pslFamily…]      事件日期:{dtpDate}                              │
+
+    │ 农历日期:[txtLunar]      发生地点:[txtPlace]                               │
+
+    │ 事件描述:[txtDesc]                                                     │
+
+    │ [btnSaveDlg 保存]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 关键词筛选
+    io: I
+    required: false
+  - id: grdList
+    type: GRID
+    label: 数据列表
+    io: O
+    required: false
+  - id: cboEvType
+    type: COMBO
+    label: 事件类型
+    io: I_O
+    required: true
+    dataBinding: LifeEvent.eventType
+  - id: pslPerson
+    type: POPUP_SELECT
+    label: 所属人员
+    io: I_O
+    required: false
+    dataBinding: LifeEvent.personId
+  - id: pslFamily
+    type: POPUP_SELECT
+    label: 所属家庭
+    io: I_O
+    required: false
+    dataBinding: LifeEvent.familyId
+  - id: dtpDate
+    type: DATEPICKER
+    label: 事件日期
+    io: I_O
+    required: false
+    dataBinding: LifeEvent.eventDate
+  - id: txtLunar
+    type: TEXTBOX
+    label: 农历日期
+    io: I_O
+    required: false
+    dataBinding: LifeEvent.lunarDate
+  - id: txtPlace
+    type: TEXTBOX
+    label: 发生地点
+    io: I_O
+    required: false
+    dataBinding: LifeEvent.eventPlace
+  - id: txtDesc
+    type: TEXTAREA
+    label: 事件描述
+    io: I_O
+    required: false
+    dataBinding: LifeEvent.description
+  - id: btnAdd
+    type: BUTTON
+    label: 新增
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  - id: btnSaveDlg
+    type: BUTTON
+    label: 保存
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存人生事件
+    behaviorRef: LifeEvent_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-EVENT-SAVE
+  - actionId: actDelete
+    name: 删除人生事件
+    behaviorRef: LifeEvent_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-EVENT-DELETE
+- screenId: frmIssueMaintain
+  name: 数据校验中心
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 数据校验中心                                                       │
+
+    │ 分类:(cboCategory) 严重度:(cboSeverity) 状态:(cboStatus) [btnScan 扫描]│
+
+    │ @grdIssues：检查项 | 严重度 | 问题描述 | 涉及人员 | 建议 | 处理状态 │
+
+    │ [分页: 共N条]  （合并操作：勾选两行后点击「合并重名」）            │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnFixSpan 修复跨度] [btnMerge 合并重名] [btnDelOrphan 删除孤立]   │
+
+    │ [btnRollback 回滚] [btnIgnore 忽略] [btnConfirm 确认] [btnQuery 查询]│
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: cboCategory
+    type: COMBO
+    label: 问题分类
+    io: I
+    required: false
+    dataBinding: QualityIssue.category
+  - id: cboSeverity
+    type: COMBO
+    label: 严重度
+    io: I
+    required: false
+    dataBinding: QualityIssue.severity
+  - id: cboStatus
+    type: COMBO
+    label: 处理状态
+    io: I
+    required: false
+    dataBinding: QualityIssue.handleStatus
+  - id: grdIssues
+    type: GRID
+    label: 校验问题列表
+    io: O
+    required: false
+    dataSource: REP-04
+  - id: btnScan
+    type: BUTTON
+    label: 扫描
+  - id: btnFixSpan
+    type: BUTTON
+    label: 修复跨度
+  - id: btnMerge
+    type: BUTTON
+    label: 合并重名
+  - id: btnDelOrphan
+    type: BUTTON
+    label: 删除孤立
+  - id: btnRollback
+    type: BUTTON
+    label: 回滚
+  - id: btnIgnore
+    type: BUTTON
+    label: 忽略
+  - id: btnConfirm
+    type: BUTTON
+    label: 确认
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  actions:
+  - actionId: actScan
+    name: 执行扫描
+    behaviorRef: Issue_Scan
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-SCAN
+  - actionId: actFixSpan
+    name: 修复跨度
+    behaviorRef: Issue_FixSpan
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-FIX-SPAN
+  - actionId: actMerge
+    name: 合并重名
+    behaviorRef: Issue_MergePerson
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-MERGE
+  - actionId: actDeleteOrphan
+    name: 删除孤立
+    behaviorRef: Issue_DeleteOrphan
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-DELETE-ORPHAN
+  - actionId: actRollback
+    name: 回滚上次修复
+    behaviorRef: Issue_Rollback
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-ROLLBACK
+  - actionId: actIgnore
+    name: 忽略/取消忽略
+    behaviorRef: Issue_Ignore
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-IGNORE
+  - actionId: actConfirm
+    name: 确认/取消确认
+    behaviorRef: Issue_Confirm
+    actionType: BUTTON
+    permissionRef:
+    - PERM-ISSUE-CONFIRM
+- screenId: frmReplaceMaintain
+  name: 词条管理
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 词条管理                                        [btnAdd 新增] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 关键词:[txtKey]                                [btnQuery 查询]     │
+
+    │ @grdList                                                           │
+
+    │  原词 | 目标词 | 类型  |  [编辑] [删除] │
+
+    │ [分页: 共N条 | 上一页 | 下一页]                                    │
+
+    └────────────────────────────────────────────────────────────────────┘
+
+    （点击新增/编辑弹出以下对话框，页面本身不展示表单）
+
+    ┌─ 对话框内表单（单表 2 列，标签右对齐）─────────────────────────────┐
+
+    │ 原词:[txtOrig]      目标词:[txtTarget]                                  │
+
+    │ 保护词条:[chkProt]      备注:[txtNote]                                   │
+
+    │ [btnSaveDlg 保存]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 关键词筛选
+    io: I
+    required: false
+  - id: grdList
+    type: GRID
+    label: 数据列表
+    io: O
+    required: false
+  - id: txtOrig
+    type: TEXTBOX
+    label: 原词
+    io: I_O
+    required: true
+    dataBinding: ReplaceEntry.originalWord
+  - id: txtTarget
+    type: TEXTBOX
+    label: 目标词
+    io: I_O
+    required: true
+    dataBinding: ReplaceEntry.targetWord
+  - id: chkProt
+    type: CHECKBOX
+    label: 保护词条
+    io: I_O
+    required: false
+    dataBinding: ReplaceEntry.isProtect
+  - id: txtNote
+    type: TEXTBOX
+    label: 备注
+    io: I_O
+    required: false
+    dataBinding: ReplaceEntry.remark
+  - id: btnAdd
+    type: BUTTON
+    label: 新增
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  - id: btnSaveDlg
+    type: BUTTON
+    label: 保存
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存替换词条
+    behaviorRef: ReplaceEntry_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-DICT-REPLACE-SAVE
+  - actionId: actDelete
+    name: 删除替换词条
+    behaviorRef: ReplaceEntry_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-DICT-REPLACE-DELETE
+- screenId: frmImportAudit
+  name: 导入批次审核
+  screenType: LIST_MAINTENANCE
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 导入批次审核（族谱管理员）                                         │
+
+    │ 批次名称:[txtKey]                              [btnQuery 查询]     │
+
+    │ @grdAuditList：批次编号 | 名称 | 总行数 | 提交时间 | 状态 | 审核意见│
+
+    │ [分页: 共N条]                                                      │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnApprove 审核通过]  [btnReject 审核驳回]  [btnReturn 退回修改]   │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtKey
+    type: TEXTBOX
+    label: 批次名称筛选
+    io: I
+    required: false
+    dataBinding: ImportBatch.batchName
+  - id: grdAuditList
+    type: GRID
+    label: 待审核批次列表
+    io: O
+    required: false
+    dataSource: REP-01
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  - id: btnApprove
+    type: BUTTON
+    label: 审核通过
+  - id: btnReject
+    type: BUTTON
+    label: 审核驳回
+  - id: btnReturn
+    type: BUTTON
+    label: 退回修改
+  actions:
+  - actionId: actApprove
+    name: 审核通过
+    behaviorRef: Import_Approve
+    actionType: APPROVE
+    permissionRef:
+    - PERM-IMPORT-APPROVE
+  - actionId: actReject
+    name: 审核驳回
+    behaviorRef: Import_Reject
+    actionType: REJECT
+    permissionRef:
+    - PERM-IMPORT-REJECT
+  - actionId: actReturn
+    name: 退回修改
+    behaviorRef: Import_Return
+    actionType: RETURN
+    permissionRef:
+    - PERM-IMPORT-RETURN
+- screenId: frmGenSetMaintain
+  name: 字辈表维护
+  screenType: MASTER_DETAIL_FORM
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 字辈表维护                                        [btnDelete 删除] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 字辈表名称:[txtSetName]  说明:[txtSetDesc]      更新时间:{dtpUpd}  │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 字辈明细（从表，行内增删改）                       [btnAddRow 加行]│
+
+    │ @grdGenNames
+
+    │  世代:[numGen] | 用字:[txtChar] | [行内删除]                      │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnSave 保存字辈表]  [btnCancel 取消]                              │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtSetName
+    type: TEXTBOX
+    label: 字辈表名称
+    io: I_O
+    required: true
+    dataBinding: GenNameSet.name
+  - id: txtSetDesc
+    type: TEXTBOX
+    label: 说明
+    io: I_O
+    required: false
+    dataBinding: GenNameSet.description
+  - id: dtpUpd
+    type: DATEPICKER
+    label: 更新时间
+    io: O
+    required: false
+    dataBinding: GenNameSet.updatedAt
+  - id: grdGenNames
+    type: GRID
+    label: 字辈明细
+    io: I_O
+    required: true
+  - id: numGen
+    type: LABEL
+    label: numGen
+    io: I_O
+    required: false
+  - id: txtChar
+    type: TEXTBOX
+    label: txtChar
+    io: I_O
+    required: false
+  - id: btnDelete
+    type: BUTTON
+    label: 删除
+  - id: btnAddRow
+    type: BUTTON
+    label: 加行
+  - id: btnSave
+    type: BUTTON
+    label: 保存字辈表
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存字辈表
+    behaviorRef: GenNameSet_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-GENSET-SAVE
+  - actionId: actDelete
+    name: 删除字辈表
+    behaviorRef: GenNameSet_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-GENSET-DELETE
+- screenId: frmFamilyMaintain
+  name: 婚姻家庭维护
+  screenType: MASTER_DETAIL_FORM
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 婚姻家庭维护                                        [btnDelete 删除] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 丈夫:[pslHusband]      妻子:[pslWife]        结婚日期:{dtpMarDate}│
+
+    │ 主家庭:(chkPrimary) 入赘:(chkMatri)    配偶称谓:[txtSpLabel]      │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 家庭子女（从表，行内增删改）                       [btnAddRow 加行]│
+
+    │ @grdFamilyChild
+
+    │  子女:[pslChild] | 排序:[numOrder] | 关系:(cboRelType) | [删除]│
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnSave 保存家庭]  [btnCancel 取消]                                │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: pslHusband
+    type: POPUP_SELECT
+    label: 丈夫
+    io: I_O
+    required: false
+    dataBinding: Family.husbandId
+  - id: pslWife
+    type: POPUP_SELECT
+    label: 妻子
+    io: I_O
+    required: false
+    dataBinding: Family.wifeId
+  - id: dtpMarDate
+    type: DATEPICKER
+    label: 结婚日期
+    io: I_O
+    required: false
+    dataBinding: Family.marriageDate
+  - id: chkPrimary
+    type: CHECKBOX
+    label: 主家庭
+    io: I_O
+    required: true
+    dataBinding: Family.isPrimary
+  - id: chkMatri
+    type: CHECKBOX
+    label: 入赘
+    io: I_O
+    required: true
+    dataBinding: Family.isMatrilocal
+  - id: txtSpLabel
+    type: TEXTBOX
+    label: 配偶称谓
+    io: I_O
+    required: false
+    dataBinding: Family.spouseLabel
+  - id: grdFamilyChild
+    type: GRID
+    label: 家庭子女
+    io: I_O
+    required: true
+  - id: pslChild
+    type: LABEL
+    label: pslChild
+    io: I_O
+    required: false
+  - id: numOrder
+    type: LABEL
+    label: numOrder
+    io: I_O
+    required: false
+  - id: cboRelType
+    type: LABEL
+    label: cboRelType
+    io: I_O
+    required: false
+  - id: btnDelete
+    type: BUTTON
+    label: 删除
+  - id: btnAddRow
+    type: BUTTON
+    label: 加行
+  - id: btnSave
+    type: BUTTON
+    label: 保存家庭
+  - id: btnCancel
+    type: BUTTON
+    label: 取消
+  actions:
+  - actionId: actSave
+    name: 保存家庭
+    behaviorRef: Family_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-FAMILY-SAVE
+  - actionId: actDelete
+    name: 删除家庭
+    behaviorRef: Family_Delete
+    actionType: BUTTON
+    permissionRef:
+    - PERM-FAMILY-DELETE
+- screenId: frmImportMaintain
+  name: 批量录入与导入
+  screenType: MASTER_DETAIL_FORM
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 批量录入与导入（草稿/提交审核）                                    │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 批次编号:[txtBNo]     批次名称:[txtBName]  来源文件:[txtSrcFile]    │
+
+    │ 批次状态:(cboBStatus) 字段映射:[txtMapping]  审核意见:[txtOpinion]  │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 导入明细行（从表，批量录入行内增删改）            [btnAddRow 加行] │
+
+    │ @grdImportLines                                                    │
+
+    │  行号 | 姓名 | 世代 | 性别 | 父亲姓名 | 母亲姓名 | 处理结果         │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnSaveDraft 保存草稿]  [btnSubmit 提交审核]  [btnWithdraw 撤回]   │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtBNo
+    type: TEXTBOX
+    label: 批次编号
+    io: O
+    required: false
+    dataBinding: ImportBatch.batchNo
+  - id: txtBName
+    type: TEXTBOX
+    label: 批次名称
+    io: I_O
+    required: true
+    dataBinding: ImportBatch.batchName
+  - id: txtSrcFile
+    type: TEXTBOX
+    label: 来源文件
+    io: I_O
+    required: false
+    dataBinding: ImportBatch.sourceFile
+  - id: cboBStatus
+    type: COMBO
+    label: 批次状态
+    io: O
+    required: true
+    dataBinding: ImportBatch.batchStatus
+  - id: txtMapping
+    type: TEXTBOX
+    label: 字段映射
+    io: I_O
+    required: false
+    dataBinding: ImportBatch.fieldMapping
+  - id: txtOpinion
+    type: TEXTBOX
+    label: 审核意见
+    io: I_O
+    required: false
+    dataBinding: ImportBatch.auditOpinion
+  - id: grdImportLines
+    type: GRID
+    label: 导入明细行
+    io: I_O
+    required: true
+  - id: btnAddRow
+    type: BUTTON
+    label: 加行
+  - id: btnSaveDraft
+    type: BUTTON
+    label: 保存草稿
+  - id: btnSubmit
+    type: BUTTON
+    label: 提交审核
+  - id: btnWithdraw
+    type: BUTTON
+    label: 撤回
+  actions:
+  - actionId: actSaveDraft
+    name: 保存草稿
+    behaviorRef: Import_SaveDraft
+    actionType: DRAFT
+    permissionRef:
+    - PERM-IMPORT-DRAFT-SAVE
+  - actionId: actSubmit
+    name: 提交审核
+    behaviorRef: Import_Submit
+    actionType: SUBMIT
+    permissionRef:
+    - PERM-IMPORT-SUBMIT
+  - actionId: actWithdraw
+    name: 撤回审核
+    behaviorRef: Import_Withdraw
+    actionType: BUTTON
+    permissionRef:
+    - PERM-IMPORT-WITHDRAW
+- screenId: frmBranchStats
+  name: 分支人口汇总报表
+  screenType: QUERY_LIST
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 分支人口汇总报表                                                       │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 分支名称:[txtBName] 上级分支:[pslParent]      [btnQuery 查询]      │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ @grdResult                                                         │
+
+    │  统计列1 | 统计列2 | 指标列3 | 指标列4                              │
+
+    │ [分页: 共N条]（固定汇总表行数少时不分页全量展示）                  │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtBName
+    type: TEXTBOX
+    label: 分支名称
+    io: I
+    required: false
+  - id: pslParent
+    type: POPUP_SELECT
+    label: 上级分支
+    io: I
+    required: false
+  - id: grdResult
+    type: GRID
+    label: 统计结果
+    io: O
+    required: false
+    dataSource: REP-03
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  actions:
+  - actionId: actQuery
+    name: 查询统计
+    behaviorRef: Branch_StatsSummary
+    actionType: BUTTON
+    permissionRef:
+    - PERM-Q-STATS-BRANCH
+- screenId: frmIssueStats
+  name: 校验问题分布报表
+  screenType: QUERY_LIST
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 校验问题分布报表                                                       │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 扫描批次:[txtScanNo] 严重度:(cboSeverity)     [btnQuery 查询]      │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ @grdResult                                                         │
+
+    │  统计列1 | 统计列2 | 指标列3 | 指标列4                              │
+
+    │ [分页: 共N条]（固定汇总表行数少时不分页全量展示）                  │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtScanNo
+    type: TEXTBOX
+    label: 扫描批次
+    io: I
+    required: false
+  - id: cboSeverity
+    type: COMBO
+    label: 严重度
+    io: I
+    required: false
+  - id: grdResult
+    type: GRID
+    label: 统计结果
+    io: O
+    required: false
+    dataSource: REP-04
+  - id: btnQuery
+    type: BUTTON
+    label: 查询
+  actions:
+  - actionId: actQuery
+    name: 查询统计
+    behaviorRef: Issue_StatsSummary
+    actionType: BUTTON
+    permissionRef:
+    - PERM-Q-STATS-ISSUE
+- screenId: frmKinshipCalc
+  name: 五服计算器
+  screenType: QUERY_LIST
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 五服与九族计算器                                                   │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 基准人员:[pslBasePerson]  含母系路径:(cboMaternal)   [btnCalc 计算] │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ @grdJiuZu 九族表：世代关系 | 称谓 | 实际人员姓名 | 备注状态         │
+
+    │ @grdWuFu  五服表：服等 | 包含称谓                                 │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: pslBasePerson
+    type: POPUP_SELECT
+    label: 基准人员
+    io: I
+    required: true
+    dataBinding: Person.id
+  - id: cboMaternal
+    type: COMBO
+    label: 含母系路径
+    io: I
+    required: false
+  - id: grdJiuZu
+    type: GRID
+    label: 九族表
+    io: O
+    required: false
+  - id: grdWuFu
+    type: GRID
+    label: 五服表
+    io: O
+    required: false
+  - id: btnCalc
+    type: BUTTON
+    label: 计算
+  actions:
+  - actionId: actCalc
+    name: 计算五服九族
+    behaviorRef: Kinship_Calculate
+    actionType: BUTTON
+    permissionRef:
+    - PERM-KINSHIP-CALC
+- screenId: frmProjectSetting
+  name: 成谱设置与导出
+  screenType: SINGLE_FORM
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 成谱设置与导出                                                     │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 谱名/名称:[txtProjName]       堂号:[txtHallName]                    │
+
+    │ 版式:(cboLayout)               纸张:(cboPaper)                      │
+
+    │ 宗法挂线:(cboPatriarch)       含未婚女:(cboIncSingle)               │
+
+    │ 简介说明:[txtaDesc 占整行]                                         │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnSaveMeta 保存项目档案] [btnExportPdf 生成族谱PDF]               │
+
+    │ [btnExportData 导出人员数据]                                        │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtProjName
+    type: TEXTBOX
+    label: 谱名/项目名称
+    io: I_O
+    required: true
+  - id: txtHallName
+    type: TEXTBOX
+    label: 堂号
+    io: I_O
+    required: false
+  - id: cboLayout
+    type: COMBO
+    label: 版式
+    io: I
+    required: false
+  - id: cboPaper
+    type: COMBO
+    label: 纸张
+    io: I
+    required: false
+  - id: cboPatriarch
+    type: COMBO
+    label: 宗法挂线
+    io: I
+    required: false
+  - id: cboIncSingle
+    type: COMBO
+    label: 含未婚女
+    io: I
+    required: false
+  - id: txtaDesc
+    type: TEXTAREA
+    label: 简介说明
+    io: I_O
+    required: false
+  - id: btnSaveMeta
+    type: BUTTON
+    label: 保存项目档案
+  - id: btnExportPdf
+    type: BUTTON
+    label: 生成族谱PDF
+  - id: btnExportData
+    type: BUTTON
+    label: 导出人员数据
+  actions:
+  - actionId: actSaveMeta
+    name: 保存项目档案
+    behaviorRef: ProjectMeta_Save
+    actionType: BUTTON
+    permissionRef:
+    - PERM-PROJECT-META-SAVE
+  - actionId: actExportPdf
+    name: 生成族谱PDF
+    behaviorRef: Export_FamilyPdf
+    actionType: BUTTON
+    permissionRef:
+    - PERM-EXPORT-FAMILY-PDF
+  - actionId: actExportData
+    name: 导出人员数据
+    behaviorRef: Export_PersonData
+    actionType: BUTTON
+    permissionRef:
+    - PERM-EXPORT-PERSON-DATA
+- screenId: frmDataOps
+  name: 备份恢复与重置
+  screenType: SINGLE_FORM
+  layout: '┌────────────────────────────────────────────────────────────────────┐
+
+    │ 备份恢复与重置（数据工具）                                         │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ 备份密码:[txtBackupPwd]     备份目录:[txtBackupDir]                 │
+
+    │ 恢复路径:[txtRestorePath]   恢复密码:[txtRestorePwd]                │
+
+    │ 确认文本:[txtConfirmText]                                           │
+
+    ├────────────────────────────────────────────────────────────────────┤
+
+    │ [btnBackup 导出备份] [btnRestore 恢复备份] [btnReset 重置数据库]    │
+
+    └────────────────────────────────────────────────────────────────────┘'
+  elements:
+  - id: txtBackupPwd
+    type: TEXTBOX
+    label: 备份密码
+    io: I
+    required: false
+  - id: txtBackupDir
+    type: TEXTBOX
+    label: 备份目录
+    io: I
+    required: false
+  - id: txtRestorePath
+    type: TEXTBOX
+    label: 恢复路径
+    io: I
+    required: false
+  - id: txtRestorePwd
+    type: TEXTBOX
+    label: 恢复密码
+    io: I
+    required: false
+  - id: txtConfirmText
+    type: TEXTBOX
+    label: 确认文本
+    io: I
+    required: false
+  - id: btnBackup
+    type: BUTTON
+    label: 导出备份
+  - id: btnRestore
+    type: BUTTON
+    label: 恢复备份
+  - id: btnReset
+    type: BUTTON
+    label: 重置数据库
+  actions:
+  - actionId: actBackup
+    name: 导出数据备份
+    behaviorRef: Data_BackupExport
+    actionType: BUTTON
+    permissionRef:
+    - PERM-BACKUP-EXPORT
+  - actionId: actRestore
+    name: 恢复数据备份
+    behaviorRef: Data_BackupRestore
+    actionType: BUTTON
+    permissionRef:
+    - PERM-BACKUP-RESTORE
+  - actionId: actReset
+    name: 重置项目数据
+    behaviorRef: Data_Reset
+    actionType: BUTTON
+    permissionRef:
+    - PERM-DATA-RESET

@@ -1,0 +1,146 @@
+/* 脉迹 KinTrace · 宣纸米白 / 墨绿 主题覆盖层（最后导入，覆盖玻璃外壳默认蓝紫配色） */
+[data-glass] {
+  --c-primary: #3E8A6A;
+  --c-success: #2E7D32;
+  --c-success-strong: #2E7D32;
+  --c-warning: #C48A20;
+  --c-orange: #C67A2E;
+  --c-error: #C45855;
+  --c-error-strong: #A94442;
+  --c-purple: #7A6A9B;
+  --c-cyan: #3B8A8A;
+  --c-gold: #E6C96A;
+  --og-primary: #3E8A6A;
+  --app-bg: #101A15;
+  --sider-gradient: linear-gradient(180deg, #16261E 0%, #0E1813 100%);
+}
+
+[data-glass][data-theme='light'] {
+  --c-primary: #1F4433;
+  --c-success: #2E7D32;
+  --c-success-strong: #256628;
+  --c-warning: #9A5B00;
+  --c-orange: #9A5B00;
+  --c-error: #A94442;
+  --c-error-strong: #8F3533;
+  --c-purple: #5B4E77;
+  --c-cyan: #2E6D6D;
+  --c-gold: #C4A445;
+  --og-primary: #1F4433;
+  --app-bg: #F5F2EB;
+  --sider-gradient: linear-gradient(180deg, #FBFAF7 0%, #EFECE3 100%);
+  --card-bg: rgba(255, 255, 255, 0.88);
+  --og-surface: rgba(255, 255, 255, 0.88);
+  --og-surface-border: #E8E4D9;
+  --og-surface-2: rgba(31, 68, 51, 0.03);
+  --og-divider: #E8E4D9;
+  --og-text-strong: #363636;
+  --og-text: #363636;
+  --og-text-secondary: #6B6B6B;
+  --text-secondary: #6B6B6B;
+  --text-tertiary: #6A6A6A;
+}
+
+[data-glass] ::selection { background: rgba(31, 68, 51, 0.35); }
+[data-glass][data-theme='light'] ::selection { background: rgba(230, 201, 106, 0.45); color: #1F4433; }
+
+[data-glass] .app-logo-mark {
+  background: linear-gradient(135deg, #2D5E48, #1F4433) !important;
+  box-shadow: 0 4px 14px rgba(31, 68, 51, 0.35) !important;
+}
+[data-glass][data-theme='light'] .app-logo-text,
+[data-glass][data-theme='light'] .app-header-title {
+  color: #1F4433 !important;
+}
+[data-glass][data-theme='light'] .app-header-link {
+  color: #1F4433 !important;
+}
+[data-glass] .app-user .ant-avatar {
+  background: linear-gradient(135deg, #2D5E48, #1F4433) !important;
+}
+[data-glass][data-theme='light'] .app-content-glow {
+  background: radial-gradient(680px circle at 18% 0%, rgba(230, 201, 106, 0.14), transparent 62%),
+              radial-gradient(520px circle at 88% 10%, rgba(31, 68, 51, 0.08), transparent 60%) !important;
+}
+[data-glass][data-theme='light'] .app-shell .ant-layout-content {
+  background: transparent;
+}
+[data-glass][data-theme='light'] .ant-btn-primary {
+  background: #1F4433 !important;
+  border-color: #1F4433 !important;
+  box-shadow: 0 4px 14px rgba(31, 68, 51, 0.22) !important;
+}
+[data-glass][data-theme='light'] .ant-btn-primary:hover {
+  background: #2D5E48 !important;
+  border-color: #2D5E48 !important;
+}
+[data-glass][data-theme='light'] .ant-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #1F4433 !important;
+}
+[data-glass][data-theme='light'] .ant-tabs .ant-tabs-ink-bar {
+  background: #1F4433 !important;
+}
+[data-glass][data-theme='light'] .ant-card {
+  border-color: #E8E4D9 !important;
+}
+[data-glass][data-theme='light'] .ant-table-thead > tr > th {
+  background: #F0EDE7 !important;
+  color: #363636 !important;
+}
+[data-glass][data-theme='light'] .ant-table-tbody > tr:hover > td {
+  background: #F5F8F4 !important;
+}
+[data-glass][data-theme='light'] .ant-modal-content {
+  background: #FFFFFF !important;
+}
+[data-glass][data-theme='light'] .ant-menu-light .ant-menu-item-selected {
+  background: #EAF0EA !important;
+  color: #1F4433 !important;
+}
+
+/* 族谱页面专用宣纸卡片抬头 */
+.clan-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.clan-page-head h2 {
+  margin: 0 0 4px;
+  font-family: 'Source Han Serif SC', 'Songti SC', 'STSong', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1F4433;
+  letter-spacing: 1px;
+}
+[data-theme='dark'] .clan-page-head h2 { color: #E6C96A; }
+.clan-page-head .clan-subtitle {
+  margin: 0;
+  color: #6B6B6B;
+  font-size: 13px;
+}
+.clan-gold-rule {
+  height: 3px;
+  width: 48px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #E6C96A, #1F4433);
+  margin: 8px 0 0;
+}
+.clan-stat-card {
+  border-top: 3px solid #E6C96A !important;
+}
+.clan-stat-card .clan-stat-num {
+  font-family: 'Source Han Serif SC', 'Songti SC', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: #1F4433;
+  line-height: 1.2;
+}
+[data-theme='dark'] .clan-stat-card .clan-stat-num { color: #E6C96A; }
+.clan-tag-gold {
+  color: #9A5B00;
+  background: #FEF9E7;
+  border-color: #F0D7AE;
+}

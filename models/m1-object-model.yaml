@@ -1,0 +1,809 @@
+model_type: OBJECT
+version: '1.0'
+domain: 族谱管理
+aggregates:
+- id: AGG-PERSON-001
+  name: 人员
+  alias: Person
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-01 人员：宗族人员主档案（主数据）
+  lifecycle:
+  - 正常
+  - 已作废
+  tags:
+  - 主数据
+  - 核心
+  attributes:
+  - name: name
+    label: 姓名
+    type: String
+    required: true
+    refRules:
+    - name: 姓名非空
+      description: 姓名非空
+      expression: value != null && value != ''
+      violationMessage: 姓名不能为空
+      enforcedAt: ALWAYS
+  - name: gender
+    label: 性别
+    type: Enum
+    required: true
+    enumValues:
+    - 男
+    - 女
+    - 未知
+  - name: generation
+    label: 世代
+    type: Integer
+    required: true
+    refRules:
+    - name: 世代必须为正整数
+      description: 世代必须为正整数
+      expression: value >= 1
+      violationMessage: 世代必须大于等于1
+      enforcedAt: ALWAYS
+  - name: personType
+    label: 人员类型
+    type: Enum
+    required: true
+    enumValues:
+    - 主要男性
+    - 主要女性
+    - 配偶
+    - 未婚女儿
+    - 出嫁女儿
+    - 招婿女儿
+  - name: branchId
+    label: 所属分支
+    type: AggregateRootRef
+    targetAggregate: AGG-BRANCH-001
+    required: false
+  - name: genNameRel
+    label: 字辈关联
+    type: String
+    required: false
+  - name: isAlive
+    label: 是否在世
+    type: Enum
+    required: true
+    enumValues:
+    - 是
+    - 否
+    - 未知
+  - name: birthDate
+    label: 公历出生
+    type: Date
+    required: false
+  - name: lunarBirth
+    label: 农历出生
+    type: String
+    required: false
+  - name: deathDate
+    label: 公历死亡
+    type: Date
+    required: false
+  - name: lunarDeath
+    label: 农历死亡
+    type: String
+    required: false
+  - name: birthPlace
+    label: 出生地点
+    type: String
+    required: false
+  - name: burialPlace
+    label: 葬地
+    type: String
+    required: false
+  - name: zi
+    label: 字
+    type: String
+    required: false
+  - name: hao
+    label: 号
+    type: String
+    required: false
+  - name: biao
+    label: 表
+    type: String
+    required: false
+  - name: hui
+    label: 讳
+    type: String
+    required: false
+  - name: kao
+    label: 考
+    type: String
+    required: false
+  - name: bi
+    label: 妣
+    type: String
+    required: false
+  - name: formerName
+    label: 曾用名
+    type: String
+    required: false
+  - name: marriageType
+    label: 婚姻类型
+    type: Enum
+    required: false
+    enumValues:
+    - 未婚
+    - 已婚
+    - 再婚
+    - 离异
+    - 丧偶
+  - name: rank
+    label: 排行
+    type: Integer
+    required: false
+    refRules:
+    - name: 排行不能为负
+      description: 排行不能为负
+      expression: value >= 0
+      violationMessage: 排行不能小于0
+      enforcedAt: ALWAYS
+  - name: showInMain
+    label: 在主列表显示
+    type: Boolean
+    required: true
+  - name: sortOrder
+    label: 排序顺序
+    type: Integer
+    required: false
+  - name: adoptionType
+    label: 过继类型
+    type: Enum
+    required: true
+    enumValues:
+    - 无
+    - 过继
+    - 领养
+    - 兼祧
+  - name: adoptionNote
+    label: 领养说明
+    type: String
+    required: false
+  - name: childrenCount
+    label: 子嗣数量
+    type: Integer
+    required: false
+    refRules:
+    - name: 子嗣数量非负
+      description: 子嗣数量非负
+      expression: value >= 0
+      violationMessage: 子嗣数量不能小于0
+      enforcedAt: ALWAYS
+  - name: deathCause
+    label: 卒因
+    type: String
+    required: false
+  - name: honor
+    label: 功名荣誉
+    type: String
+    required: false
+  - name: biography
+    label: 事迹简介
+    type: String
+    required: false
+  - name: importantDates
+    label: 重要日期
+    type: String
+    required: false
+  - name: contact
+    label: 联系方式
+    type: String
+    required: false
+  - name: photoPath
+    label: 照片路径
+    type: String
+    required: false
+  - name: dataSource
+    label: 数据来源
+    type: String
+    required: false
+  - name: reliability
+    label: 可信度
+    type: Enum
+    required: true
+    enumValues:
+    - 高
+    - 中
+    - 低
+    - 未知
+  - name: remark
+    label: 备注
+    type: String
+    required: false
+  - name: archiveStatus
+    label: 档案状态
+    type: Enum
+    required: true
+    enumValues:
+    - 正常
+    - 已作废
+  invariants:
+  - name: 女儿类身份性别一致(INV-01)
+    expression: (personType != '未婚女儿' && personType != '出嫁女儿' && personType != '招婿女儿') || gender == '女'
+    violationMessage: 女儿类人员类型的性别必须为女
+    enforcedAt: ALWAYS
+- id: AGG-KINSHIP-001
+  name: 亲属关系
+  alias: Kinship
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-02 亲属关系：两名人员之间的亲缘边
+  tags:
+  - 核心
+  attributes:
+  - name: relationType
+    label: 关系类型
+    type: Enum
+    required: true
+    enumValues:
+    - 父子
+    - 父女
+    - 母子
+    - 母女
+    - 配偶
+    - 其他
+  - name: person1Id
+    label: 人员1
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: true
+  - name: person2Id
+    label: 人员2
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: true
+  - name: relationSubtype
+    label: 关系子类
+    type: Enum
+    required: false
+    enumValues:
+    - 亲生
+    - 过继
+    - 领养
+    - 兼祧
+    - 配偶
+  - name: belongFatherId
+    label: 归属父亲
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: false
+  - name: remark
+    label: 关系备注
+    type: String
+    required: false
+  invariants:
+  - name: 禁止自关系(INV-02)
+    expression: person1Id != person2Id
+    violationMessage: 关系两端人员不能为同一人
+    enforcedAt: ALWAYS
+- id: AGG-FAMILY-001
+  name: 家庭
+  alias: Family
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-03 家庭：婚姻家庭单元及家庭子女
+  tags:
+  - 核心
+  attributes:
+  - name: husbandId
+    label: 丈夫
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: false
+  - name: wifeId
+    label: 妻子
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: false
+  - name: marriageDate
+    label: 结婚日期
+    type: Date
+    required: false
+  - name: marriagePlace
+    label: 结婚地点
+    type: String
+    required: false
+  - name: divorceDate
+    label: 离婚日期
+    type: Date
+    required: false
+  - name: isPrimary
+    label: 是否主家庭
+    type: Boolean
+    required: true
+  - name: isMatrilocal
+    label: 是否入赘
+    type: Boolean
+    required: true
+  - name: spouseLabel
+    label: 配偶称谓
+    type: String
+    required: false
+  - name: remark
+    label: 备注
+    type: String
+    required: false
+  entities:
+  - id: ENT-FAMILY-CHILD
+    name: 家庭子女
+    alias: FamilyChild
+    description: 家庭名下子女明细
+    localId: childId
+    cardinality: ONE_OR_MORE
+    cascadeDelete: true
+    attributes:
+    - name: childId
+      label: 子女
+      type: AggregateRootRef
+      targetAggregate: AGG-PERSON-001
+      required: true
+    - name: childOrder
+      label: 子女排序
+      type: Integer
+      required: false
+    - name: relationshipType
+      label: 子女关系类型
+      type: Enum
+      required: true
+      enumValues:
+      - 亲生
+      - 过继
+      - 领养
+      - 兼祧
+    - name: remark
+      label: 备注
+      type: String
+      required: false
+  invariants:
+  - name: 家庭成员有效(INV-03)
+    expression: (husbandId != null || wifeId != null) && (husbandId == null || wifeId == null || husbandId != wifeId)
+    violationMessage: 丈夫与妻子不能为同一人且至少一方非空
+    enforcedAt: ALWAYS
+- id: AGG-BRANCH-001
+  name: 分支房派
+  alias: Branch
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-04 分支房派：宗族支系树
+  tags:
+  - 主数据
+  attributes:
+  - name: branchName
+    label: 分支名称
+    type: String
+    required: true
+    refRules:
+    - name: 分支名称非空
+      description: 分支名称非空
+      expression: value != null && value != ''
+      violationMessage: 分支名称不能为空
+      enforcedAt: ALWAYS
+  - name: parentBranchId
+    label: 上级分支
+    type: AggregateRootRef
+    targetAggregate: AGG-BRANCH-001
+    required: false
+  - name: branchType
+    label: 分支类型
+    type: String
+    required: false
+  - name: startPersonId
+    label: 起始人员
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: false
+  - name: generationOffset
+    label: 世代偏移
+    type: Integer
+    required: false
+  - name: description
+    label: 说明
+    type: String
+    required: false
+- id: AGG-GENSET-001
+  name: 字辈表
+  alias: GenNameSet
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-05 字辈表及字辈明细
+  tags:
+  - 主数据
+  attributes:
+  - name: name
+    label: 字辈表名称
+    type: String
+    required: true
+    unique: true
+    refRules:
+    - name: 字辈表名称非空
+      description: 字辈表名称非空
+      expression: value != null && value != ''
+      violationMessage: 字辈表名称不能为空
+      enforcedAt: ALWAYS
+  - name: description
+    label: 说明
+    type: String
+    required: false
+  entities:
+  - id: ENT-GEN-NAME
+    name: 字辈明细
+    alias: GenName
+    description: 字辈世代与用字映射
+    localId: generation
+    cardinality: ONE_OR_MORE
+    cascadeDelete: true
+    attributes:
+    - name: generation
+      label: 世代
+      type: Integer
+      required: true
+      refRules:
+      - name: 字辈世代为正整数
+        description: 字辈世代为正整数
+        expression: value >= 1
+        violationMessage: 字辈世代必须大于等于1
+        enforcedAt: ALWAYS
+    - name: nameChar
+      label: 用字
+      type: String
+      required: true
+      refRules:
+      - name: 字辈用字非空
+        description: 字辈用字非空
+        expression: value != null && value != ''
+        violationMessage: 字辈用字不能为空
+        enforcedAt: ALWAYS
+- id: AGG-DAUGHTER-001
+  name: 女儿详情
+  alias: DaughterDetail
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-06 女儿详情（与人员一对一）
+  attributes:
+  - name: personId
+    label: 关联人员
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: true
+    unique: true
+  - name: marryOutTime
+    label: 出嫁时间
+    type: String
+    required: false
+  - name: husbandName
+    label: 丈夫姓名
+    type: String
+    required: false
+  - name: husbandAddr
+    label: 夫家地址
+    type: String
+    required: false
+  - name: husbandFather
+    label: 夫家公公
+    type: String
+    required: false
+  - name: husbandContact
+    label: 夫家联系方式
+    type: String
+    required: false
+  - name: childrenNames
+    label: 子嗣名字
+    type: String
+    required: false
+- id: AGG-EVENT-001
+  name: 人生事件
+  alias: LifeEvent
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-07 人生事件
+  attributes:
+  - name: eventType
+    label: 事件类型
+    type: DictionaryRef
+    required: true
+    dictionaryRef:
+      dictionaryId: DICT-EVENT-TYPE
+      typeCode: EVENT_TYPE
+    refRules:
+    - name: 事件类型非空
+      description: 事件类型非空
+      expression: value != null && value != ''
+      violationMessage: 事件类型不能为空
+      enforcedAt: ALWAYS
+  - name: personId
+    label: 所属人员
+    type: AggregateRootRef
+    targetAggregate: AGG-PERSON-001
+    required: false
+  - name: familyId
+    label: 所属家庭
+    type: AggregateRootRef
+    targetAggregate: AGG-FAMILY-001
+    required: false
+  - name: eventDate
+    label: 事件日期
+    type: Date
+    required: false
+  - name: lunarDate
+    label: 农历日期
+    type: String
+    required: false
+  - name: eventPlace
+    label: 发生地点
+    type: String
+    required: false
+  - name: description
+    label: 事件描述
+    type: String
+    required: false
+  - name: remark
+    label: 备注
+    type: String
+    required: false
+  invariants:
+  - name: 事件归属完整(INV-04)
+    expression: personId != null || familyId != null
+    violationMessage: 所属人员与所属家庭至少填写一项
+    enforcedAt: ALWAYS
+- id: AGG-IMPORT-001
+  name: 导入批次
+  alias: ImportBatch
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-08 导入批次与导入明细行（含审批）
+  lifecycle:
+  - 草稿
+  - 待审核
+  - 已通过
+  - 已驳回
+  tags:
+  - 核心单据
+  - 审批
+  attributes:
+  - name: batchNo
+    label: 批次编号
+    type: String
+    required: true
+    unique: true
+  - name: batchName
+    label: 批次名称
+    type: String
+    required: true
+  - name: sourceFile
+    label: 来源文件路径
+    type: String
+    required: false
+  - name: fieldMapping
+    label: 字段映射
+    type: String
+    required: false
+  - name: totalRows
+    label: 总行数
+    type: Integer
+    required: false
+  - name: plannedNew
+    label: 预计新增数
+    type: Integer
+    required: false
+  - name: importedCount
+    label: 新增数
+    type: Integer
+    required: false
+  - name: skippedCount
+    label: 跳过数
+    type: Integer
+    required: false
+  - name: failedCount
+    label: 失败数
+    type: Integer
+    required: false
+  - name: batchStatus
+    label: 批次状态
+    type: Enum
+    required: true
+    enumValues:
+    - 草稿
+    - 待审核
+    - 已通过
+    - 已驳回
+  - name: auditOpinion
+    label: 审核意见
+    type: String
+    required: false
+  - name: submitTime
+    label: 提交时间
+    type: DateTime
+    required: false
+  - name: submitBy
+    label: 提交人ID
+    type: Integer
+    required: false
+  entities:
+  - id: ENT-IMPORT-LINE
+    name: 导入明细行
+    alias: ImportLine
+    description: 导入批次明细数据行
+    localId: lineNo
+    cardinality: ONE_OR_MORE
+    cascadeDelete: true
+    attributes:
+    - name: lineNo
+      label: 行号
+      type: Integer
+      required: true
+    - name: rowData
+      label: 行数据
+      type: String
+      required: true
+    - name: handleResult
+      label: 处理结果
+      type: Enum
+      required: true
+      enumValues:
+      - 待处理
+      - 已新增
+      - 已跳过
+      - 失败
+    - name: failReason
+      label: 失败/跳过原因
+      type: String
+      required: false
+  invariants:
+  - name: 批次统计一致性(INV-05)
+    expression: importedCount + skippedCount + failedCount <= totalRows
+    violationMessage: 新增、跳过、失败合计不能超过总行数
+    enforcedAt: ALWAYS
+- id: AGG-ISSUE-001
+  name: 数据校验问题
+  alias: QualityIssue
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-09 数据校验问题
+  lifecycle:
+  - 待处理
+  - 已忽略
+  - 已确认
+  - 已修复
+  attributes:
+  - name: checkCode
+    label: 检查项编码
+    type: String
+    required: true
+  - name: issueName
+    label: 问题名称
+    type: String
+    required: true
+  - name: category
+    label: 问题分类
+    type: Enum
+    required: true
+    enumValues:
+    - 核心关系
+    - 逻辑
+    - 辅助
+  - name: severity
+    label: 严重度
+    type: Enum
+    required: true
+    enumValues:
+    - 硬错
+    - 待判
+    - 噪音
+  - name: issueDesc
+    label: 问题描述
+    type: String
+    required: true
+  - name: personIdsJson
+    label: 涉及人员ID集合
+    type: String
+    required: true
+  - name: suggestion
+    label: 修复建议
+    type: String
+    required: false
+  - name: handleStatus
+    label: 处理状态
+    type: Enum
+    required: true
+    enumValues:
+    - 待处理
+    - 已忽略
+    - 已确认
+    - 已修复
+  - name: reason
+    label: 忽略/确认理由
+    type: String
+    required: false
+  - name: scanBatchNo
+    label: 最近扫描批次
+    type: String
+    required: false
+- id: AGG-REPLACE-001
+  name: 替换词条
+  alias: ReplaceEntry
+  aggregateType: AGGREGATE_ROOT
+  description: OBJ-10 替换词条
+  tags:
+  - 主数据
+  attributes:
+  - name: originalWord
+    label: 原词
+    type: String
+    required: true
+    unique: true
+    refRules:
+    - name: 原词非空
+      description: 原词非空
+      expression: value != null && value != ''
+      violationMessage: 原词不能为空且不能包含制表符或换行符
+      enforcedAt: ALWAYS
+  - name: targetWord
+    label: 目标词
+    type: String
+    required: true
+    refRules:
+    - name: 目标词非空
+      description: 目标词非空
+      expression: value != null && value != ''
+      violationMessage: 目标词不能为空且不能包含制表符或换行符
+      enforcedAt: ALWAYS
+  - name: isProtect
+    label: 是否保护词条
+    type: Boolean
+    required: true
+  - name: remark
+    label: 备注
+    type: String
+    required: false
+- id: AGG-PROJECT-001
+  name: 项目档案配置
+  alias: ProjectMeta
+  aggregateType: AGGREGATE_ROOT
+  description: 全局单例项目档案配置（承载 ProjectMeta_Save）
+  attributes:
+  - name: projectName
+    label: 谱名/项目名称
+    type: String
+    required: true
+  - name: hallName
+    label: 堂号
+    type: String
+    required: false
+  - name: description
+    label: 简介说明
+    type: String
+    required: false
+  - name: icon
+    label: 图标标识
+    type: String
+    required: false
+data_dictionaries:
+- id: DICT-EVENT-TYPE
+  name: 事件类型字典
+  types:
+  - typeCode: EVENT_TYPE
+    name: 事件类型
+    items:
+    - code: BIRTH
+      label: 出生
+      enabled: true
+    - code: ONE_YEAR
+      label: 周岁
+      enabled: true
+    - code: SCHOOL
+      label: 入学
+      enabled: true
+    - code: MARRY
+      label: 婚娶
+      enabled: true
+    - code: DIVIDE
+      label: 分家
+      enabled: true
+    - code: CAREER
+      label: 任职
+      enabled: true
+    - code: MOVE
+      label: 迁居
+      enabled: true
+    - code: DEATH
+      label: 逝世
+      enabled: true
+    - code: OTHER
+      label: 其他
+      enabled: true

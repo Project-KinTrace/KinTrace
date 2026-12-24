@@ -1,0 +1,18 @@
+{
+  "model_type": "MANIFEST",
+  "version": "1.0",
+  "domain": "族谱管理",
+  "project": "zhizhu-clan-bs",
+  "source_requirements": "族谱管理-需求规格说明书-V9.md",
+  "framework": "ontology_modeling_framework_v9.md",
+  "techbase": "https://github.com/Project-Opic/opic-techbase",
+  "model_files": [
+    "m1-object-model.yaml",
+    "m2-behavior-model.yaml",
+    "m3-rule-model.yaml",
+    "m5-actor-model.yaml",
+    "m6-flow-model.yaml",
+    "m7-report-model.yaml",
+    "mu-ui-model.yaml"
+  ]
+}

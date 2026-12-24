@@ -1,0 +1,198 @@
+// Package api —— Gin 路由注册(gopherforge internal/api 模式:公开组 + 登录组 + 权限中间件按路由挂载)。
+//
+// 路由表与重构前(hertz router/v1)逐条一致,API 契约不变。
+package api
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"gitcode.com/opic-ontology/opic-techbase/internal/api/adminconsole"
+	"gitcode.com/opic-ontology/opic-techbase/internal/api/auth"
+	"gitcode.com/opic-ontology/opic-techbase/internal/api/business"
+	clanapi "gitcode.com/opic-ontology/opic-techbase/internal/api/clan"
+	"gitcode.com/opic-ontology/opic-techbase/internal/api/flow"
+	"gitcode.com/opic-ontology/opic-techbase/internal/api/meta"
+	"gitcode.com/opic-ontology/opic-techbase/internal/api/system"
+	"gitcode.com/opic-ontology/opic-techbase/internal/middleware"
+)
+
+// SetupRoutes 挂载 /api 路由。
+func SetupRoutes(r *gin.Engine) {
+	api := r.Group("/api")
+
+	// ---- 公开路由(认证入口) ----
+	pub := api.Group("")
+	{
+		pub.POST("/auth/login", auth.Login)
+		pub.GET("/auth/mode", auth.AuthMode)
+		pub.GET("/auth/captcha", auth.Captcha)
+		pub.GET("/auth/login-url", auth.ZitadelLoginURL)
+		pub.GET("/auth/callback", auth.ZitadelCallback)
+		// 用户工作台 SSO（OPIC-SSO-01：Casdoor）
+		pub.GET("/auth/casdoor/login-url", auth.CasdoorLoginURL)
+		pub.GET("/auth/casdoor/callback", auth.CasdoorCallback)
+	}
+
+	// ---- 登录路由组 ----
+	authed := api.Group("", middleware.LoginRequired())
+	{
+		// 认证
+		authed.POST("/auth/logout", auth.Logout)
+		authed.GET("/auth/info", auth.Info)
+
+		// 元数据(登录即可)
+		authed.GET("/meta/dictionaries", meta.Dictionaries)
+		authed.GET("/meta/customer-status", meta.CustomerStatus)
+		authed.POST("/assistant/chat", business.AssistantChat)
+		authed.GET("/assistant/models", business.AssistantModels)
+		authed.GET("/meta/rules", meta.Rules)
+
+		// 客户申请(登录即可;业务校验在服务层)
+		authed.GET("/customer", business.CustomerList)
+		authed.GET("/customer/:id", business.CustomerGet)
+		authed.POST("/customer/draft", business.CustomerCreateDraft)
+		authed.PUT("/customer/:id/draft", business.CustomerUpdateDraft)
+		authed.POST("/customer/:id/submit", business.CustomerSubmit)
+		authed.POST("/customer/:id/withdraw", business.CustomerWithdraw)
+
+		// 审批中心(登录即可;归属校验在服务层)
+		authed.GET("/workbench/todo", business.WorkbenchTodo)
+		authed.GET("/workbench/done", business.WorkbenchDone)
+		authed.GET("/workbench/requested", business.WorkbenchRequested)
+		authed.POST("/workbench/todo/:id/approve", business.WorkbenchApprove)
+		authed.POST("/workbench/todo/:id/reject", business.WorkbenchReject)
+		authed.POST("/workbench/todo/:id/return", business.WorkbenchReturn)
+
+		// 流程查询(登录即可)
+		authed.GET("/flow/definitions", flow.DefinitionList)
+		authed.GET("/flow/definitions/:id", flow.DefinitionGet)
+		authed.GET("/flow/definitions/:id/graph", flow.DefinitionGraph)
+		authed.GET("/flow/instances", flow.InstanceList)
+		authed.GET("/flow/instances/:id", flow.InstanceGet)
+		authed.GET("/flow/tasks", flow.TaskList)
+
+		// ---- 管理控制台补齐(gopherforge 基准):日志审计/在线用户/公告/错误码/系统监控 ----
+		admin := api.Group("/admin", middleware.LoginRequired(), middleware.OperationAudit())
+		{
+			g := admin.Group("", middleware.RequirePermission("system:manage"))
+			adminconsole.RegisterTemporalFlow(g)
+			g.GET("/llm-config", adminconsole.LLMConfigGet)
+			g.PUT("/llm-config", adminconsole.LLMConfigSave)
+			// AI 模型设置:多供应商账号管理
+			g.GET("/ai/catalog", adminconsole.AICatalog)
+			g.GET("/ai/accounts", adminconsole.AIAccountList)
+			g.POST("/ai/accounts", adminconsole.AIAccountCreate)
+			g.PUT("/ai/accounts/:id", adminconsole.AIAccountUpdate)
+			g.DELETE("/ai/accounts/:id", adminconsole.AIAccountDelete)
+			g.POST("/ai/accounts/:id/test", adminconsole.AIAccountTest)
+			g.GET("/ai/upstream-models", adminconsole.AIUpstreamModels)
+			// 表单态(未保存账号)发现模型:密钥走请求体,不得进 URL
+			g.POST("/ai/upstream-models", adminconsole.AIUpstreamModels)
+			g.GET("/isolation", adminconsole.IsolationInfo)
+			g.GET("/logs/operation", adminconsole.OperationLogs)
+			g.GET("/logs/login", adminconsole.LoginLogs)
+			g.GET("/logs/audit", adminconsole.AuditLogs)
+			g.GET("/online-users", adminconsole.OnlineUsers)
+			g.GET("/notice", adminconsole.NoticeList)
+			g.POST("/notice", adminconsole.NoticeSave)
+			g.PUT("/notice/:id", adminconsole.NoticeSave)
+			g.DELETE("/notice/:id", adminconsole.NoticeDelete)
+			g.GET("/errcodes", adminconsole.ErrCodes)
+			g.GET("/system-stats", adminconsole.SystemStats)
+		}
+
+		// 系统查询(登录即可)
+		authed.GET("/users", system.UserList)
+		authed.GET("/users/options", system.UserOptions)
+		authed.GET("/roles", system.RoleList)
+		authed.GET("/permissions", system.PermissionList)
+		authed.GET("/permissions/all", system.PermissionAll)
+		authed.GET("/resources", system.ResourceList)
+		authed.GET("/resources/tree", system.ResourceTree)
+
+
+		// ---- 脉迹 KinTrace（宗族世系管理）业务路由 ----
+		authed.GET("/clan/entity/:key", clanapi.EntityList)
+		authed.GET("/clan/entity/:key/:id", clanapi.EntityGet)
+		authed.POST("/clan/entity/:key", clanapi.EntitySave)
+		authed.DELETE("/clan/entity/:key/:id", clanapi.EntityDelete)
+		authed.GET("/clan/person/options", clanapi.PersonOptions)
+		authed.GET("/clan/person-card/:id", clanapi.PersonCard)
+		authed.POST("/clan/person/:id/archive", clanapi.PersonArchive)
+		authed.POST("/clan/person/:id/restore", clanapi.PersonRestore)
+		authed.GET("/clan/import/field-options", clanapi.ImportFieldOptions)
+		authed.POST("/clan/import/preview", clanapi.ImportPreview)
+		authed.POST("/clan/import/draft", clanapi.ImportSaveDraft)
+		authed.POST("/clan/import/:id/submit", clanapi.ImportSubmit)
+		authed.POST("/clan/import/:id/withdraw", clanapi.ImportWithdraw)
+		authed.POST("/clan/quality/scan", clanapi.QualityScan)
+		authed.POST("/clan/quality/fix-span", clanapi.QualityFixSpan)
+		authed.POST("/clan/quality/merge", clanapi.QualityMerge)
+		authed.POST("/clan/quality/delete-orphan", clanapi.QualityDeleteOrphan)
+		authed.POST("/clan/quality/rollback", clanapi.QualityRollback)
+		authed.POST("/clan/quality/issue/:id/status", clanapi.QualitySetStatus)
+		authed.GET("/clan/report/person", clanapi.ReportPerson)
+		authed.GET("/clan/report/gen-stats", clanapi.ReportGenStats)
+		authed.GET("/clan/report/branch-stats", clanapi.ReportBranchStats)
+		authed.GET("/clan/report/issue-stats", clanapi.ReportIssueStats)
+		authed.GET("/clan/report/overview", clanapi.ReportOverview)
+		authed.POST("/clan/kinship/calculate", clanapi.KinshipCalculate)
+		authed.POST("/clan/export/person-data", clanapi.ExportPersonData)
+		authed.GET("/clan/export/options", clanapi.ExportConfigOptions)
+		authed.POST("/clan/export/estimate", clanapi.ExportEstimate)
+		authed.POST("/clan/export/validate", clanapi.ExportValidate)
+		authed.GET("/clan/export/presets", clanapi.ExportPresets)
+		authed.POST("/clan/export/preset/save", clanapi.ExportPresetSave)
+		authed.POST("/clan/export/preset/rename", clanapi.ExportPresetRename)
+		authed.POST("/clan/export/preset/delete", clanapi.ExportPresetDelete)
+		authed.POST("/clan/export/asset", clanapi.ExportAssetUpload)
+		authed.POST("/clan/export/family-pdf", clanapi.ExportFamilyPDF)
+		authed.POST("/clan/backup/export", clanapi.BackupExport)
+		authed.POST("/clan/backup/restore", clanapi.BackupRestore)
+		authed.POST("/clan/data/reset", clanapi.DataReset)
+		authed.GET("/clan/visual/relation-graph", clanapi.RelationGraph)
+		authed.GET("/clan/visual/lineage-tree", clanapi.LineageTree)
+
+		// ---- 写操作:按权限码挂载中间件 ----
+		perm := func(code string, handler gin.HandlerFunc) []gin.HandlerFunc {
+			return []gin.HandlerFunc{middleware.RequirePermission(code), handler}
+		}
+		// audited 同 perm,并追加操作审计(角色/权限/用户及其绑定等授予面写操作;
+		// 与 /api/admin 组的 OperationAudit 同源,失败请求不落审计)
+		audited := func(code string, handler gin.HandlerFunc) []gin.HandlerFunc {
+			return []gin.HandlerFunc{middleware.RequirePermission(code), middleware.OperationAudit(), handler}
+		}
+
+		// 用户管理
+		authed.POST("/users", audited("system:user:add", system.UserCreate)...)
+		authed.PUT("/users/:id", audited("system:user:edit", system.UserUpdate)...)
+		authed.DELETE("/users/:id", audited("system:user:delete", system.UserDelete)...)
+		authed.PUT("/users/:id/roles", audited("system:user:assign-role", system.UserAssignRoles)...)
+		authed.PUT("/users/:id/reset-pwd", audited("system:user:reset-pwd", system.UserResetPwd)...)
+
+		// 角色管理
+		authed.POST("/roles", audited("system:role:add", system.RoleCreate)...)
+		authed.PUT("/roles/:id", audited("system:role:edit", system.RoleUpdate)...)
+		authed.DELETE("/roles/:id", audited("system:role:delete", system.RoleDelete)...)
+		authed.PUT("/roles/:id/permissions", audited("system:role:assign", system.RoleAssignPermissions)...)
+		authed.PUT("/roles/:id/resources", audited("system:role:assign", system.RoleAssignResources)...)
+
+		// 权限管理
+		authed.POST("/permissions", audited("system:permission:add", system.PermissionCreate)...)
+		authed.PUT("/permissions/:id", audited("system:permission:edit", system.PermissionUpdate)...)
+		authed.DELETE("/permissions/:id", audited("system:permission:delete", system.PermissionDelete)...)
+
+		// 资源管理
+		authed.POST("/resources", audited("system:resource:add", system.ResourceCreate)...)
+		authed.PUT("/resources/:id", audited("system:resource:edit", system.ResourceUpdate)...)
+		authed.DELETE("/resources/:id", audited("system:resource:delete", system.ResourceDelete)...)
+
+		// 流程管理写操作
+		authed.POST("/flow/definitions", perm("flow:definition:add", flow.DefinitionCreate)...)
+		authed.PUT("/flow/definitions/:id", perm("flow:definition:edit", flow.DefinitionUpdate)...)
+		authed.POST("/flow/definitions/:id/publish", perm("flow:definition:publish", flow.DefinitionPublish)...)
+		authed.PUT("/flow/instances/:id/terminate", perm("flow:instance:terminate", flow.InstanceTerminate)...)
+		authed.PUT("/flow/tasks/:id/transfer", perm("flow:task:transfer", flow.TaskTransfer)...)
+		authed.PUT("/flow/tasks/:id/urge", perm("flow:task:urge", flow.TaskUrge)...)
+	}
+}

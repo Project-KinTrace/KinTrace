@@ -1,0 +1,894 @@
+model_type: BEHAVIOR
+version: '1.0'
+domain: 族谱管理
+behaviors:
+- id: Person_Save
+  name: 保存人员
+  code: FUNC-01
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存人员
+  preconditions:
+  - 姓名非空且世代≥1
+  postconditions:
+  - field: Person.archiveStatus
+    setValue: 正常
+  appliedRules: []
+  requiredPermissions:
+  - PERM-PERSON-SAVE
+  syncTriggers: []
+- id: Person_Archive
+  name: 作废人员
+  code: FUNC-02
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 作废人员
+  preconditions:
+  - 档案状态=正常且R-01允许删除
+  postconditions:
+  - field: Person.archiveStatus
+    setValue: 已作废
+  appliedRules:
+  - RULE-PERSON-DELETE-ELIGIBLE
+  requiredPermissions:
+  - PERM-PERSON-ARCHIVE
+  syncTriggers:
+  - ruleRef: RULE-PERSON-HAS-DAUGHTER-DETAIL
+    behaviorRef: DaughterDetail_ArchiveByPerson
+    description: 存在女儿详情（R-08 满足）时联动作废（LNK-01a）
+  - behaviorRef: Event_ClearPersonRef
+    description: 人员作废后清理事件所属人员引用（LNK-01b）
+- id: Person_Restore
+  name: 恢复已作废人员
+  code: FUNC-03
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 恢复已作废人员
+  preconditions:
+  - 人员为已作废状态
+  postconditions:
+  - field: Person.archiveStatus
+    setValue: 正常
+  appliedRules: []
+  requiredPermissions:
+  - PERM-PERSON-RESTORE
+  syncTriggers: []
+- id: Branch_Save
+  name: 保存分支房派
+  code: FUNC-04
+  ownerEntity: AGG-BRANCH-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存分支房派
+  preconditions:
+  - 分支名称非空且上级非自身
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-BRANCH-SAVE
+  syncTriggers: []
+- id: Branch_Delete
+  name: 删除分支房派
+  code: FUNC-05
+  ownerEntity: AGG-BRANCH-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除分支房派
+  preconditions:
+  - R-03校验无下级有效子分支
+  postconditions:
+  - field: Branch.flag
+    setValue: 0
+  appliedRules:
+  - RULE-BRANCH-DELETE-ELIGIBLE
+  requiredPermissions:
+  - PERM-BRANCH-DELETE
+  syncTriggers:
+  - behaviorRef: Branch_ClearPersons
+    description: 分支删除后清空分支下人员所属分支（LNK-02）
+- id: GenNameSet_Save
+  name: 保存字辈表
+  code: FUNC-06
+  ownerEntity: AGG-GENSET-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存字辈表
+  preconditions:
+  - 字辈表名称非空且明细世代不重复
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-GENSET-SAVE
+  syncTriggers: []
+- id: GenNameSet_Delete
+  name: 删除字辈表
+  code: FUNC-07
+  ownerEntity: AGG-GENSET-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除字辈表
+  preconditions:
+  - 字辈表存在
+  postconditions:
+  - field: GenNameSet.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions:
+  - PERM-GENSET-DELETE
+  syncTriggers:
+  - behaviorRef: Person_ClearGenSet
+    description: 字辈表删除后清空人员字辈关联（LNK-03）
+- id: Relation_Save
+  name: 保存亲属关系
+  code: FUNC-08
+  ownerEntity: AGG-KINSHIP-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存亲属关系
+  preconditions:
+  - 人员1!=人员2且组合唯一
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-RELATION-SAVE
+  syncTriggers:
+  - behaviorRef: Person_RecalcChildren
+    description: 关系变更后重算相关人员子嗣数量（LNK-05）
+- id: Relation_Delete
+  name: 解除亲属关系
+  code: FUNC-09
+  ownerEntity: AGG-KINSHIP-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 解除亲属关系
+  preconditions:
+  - 关系记录存在且有效
+  postconditions:
+  - field: Kinship.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions:
+  - PERM-RELATION-DELETE
+  syncTriggers:
+  - behaviorRef: Person_RecalcChildren
+    description: 关系变更后重算相关人员子嗣数量（LNK-05）
+- id: Family_Save
+  name: 保存家庭
+  code: FUNC-10
+  ownerEntity: AGG-FAMILY-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存家庭
+  preconditions:
+  - 丈夫/妻子至少一方且不相同
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-FAMILY-SAVE
+  syncTriggers: []
+- id: Family_Delete
+  name: 删除家庭
+  code: FUNC-11
+  ownerEntity: AGG-FAMILY-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除家庭
+  preconditions:
+  - 家庭存在且有效
+  postconditions:
+  - field: Family.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions:
+  - PERM-FAMILY-DELETE
+  syncTriggers:
+  - behaviorRef: Event_ClearFamilyRef
+    description: 家庭删除后清理事件所属家庭引用（LNK-04）
+- id: DaughterDetail_Save
+  name: 保存女儿详情
+  code: FUNC-12
+  ownerEntity: AGG-DAUGHTER-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存女儿详情
+  preconditions:
+  - 关联人员有效且未重复
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-DAUGHTER-SAVE
+  syncTriggers: []
+- id: DaughterDetail_Delete
+  name: 删除女儿详情
+  code: FUNC-13
+  ownerEntity: AGG-DAUGHTER-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除女儿详情
+  preconditions:
+  - 记录存在
+  postconditions:
+  - field: DaughterDetail.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions:
+  - PERM-DAUGHTER-DELETE
+  syncTriggers: []
+- id: LifeEvent_Save
+  name: 保存人生事件
+  code: FUNC-14
+  ownerEntity: AGG-EVENT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存人生事件
+  preconditions:
+  - 所属人员或家庭至少一项
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-EVENT-SAVE
+  syncTriggers: []
+- id: LifeEvent_Delete
+  name: 删除人生事件
+  code: FUNC-15
+  ownerEntity: AGG-EVENT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除人生事件
+  preconditions:
+  - 事件存在
+  postconditions:
+  - field: LifeEvent.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions:
+  - PERM-EVENT-DELETE
+  syncTriggers: []
+- id: Import_SaveDraft
+  name: 保存导入草稿
+  code: FUNC-16
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存导入草稿
+  preconditions:
+  - 批次为新建或草稿状态
+  postconditions:
+  - field: ImportBatch.batchStatus
+    setValue: 草稿
+  appliedRules: []
+  requiredPermissions:
+  - PERM-IMPORT-DRAFT-SAVE
+  syncTriggers: []
+- id: Import_Submit
+  name: 提交导入审核
+  code: FUNC-17
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 提交导入审核
+  preconditions:
+  - 草稿状态且R-02通过
+  postconditions:
+  - field: ImportBatch.batchStatus
+    setValue: 待审核
+  appliedRules:
+  - RULE-IMPORT-SUBMIT-ELIGIBLE
+  requiredPermissions:
+  - PERM-IMPORT-SUBMIT
+  syncTriggers:
+  - flowRef: FLOW-IMPORT-APPROVAL
+    description: 提交导入审核后启动 PROC-APP-01 导入批次审核审批流
+- id: Import_Withdraw
+  name: 撤回导入审核
+  code: FUNC-18
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 撤回导入审核
+  preconditions:
+  - 待审核状态且本人或族谱管理员
+  postconditions:
+  - field: ImportBatch.batchStatus
+    setValue: 草稿
+  appliedRules: []
+  requiredPermissions:
+  - PERM-IMPORT-WITHDRAW
+  syncTriggers: []
+- id: Import_Approve
+  name: 导入批次审核通过
+  code: B-APP-01
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 导入批次审核通过
+  preconditions:
+  - 批次状态=待审核且审批人持审批权限
+  postconditions:
+  - field: ImportBatch.batchStatus
+    setValue: 已通过
+  appliedRules: []
+  requiredPermissions:
+  - PERM-IMPORT-APPROVE
+  syncTriggers:
+  - behaviorRef: Import_WritePersons
+    description: 导入批次审核通过后执行导入写入人员（LNK-06 首跳）
+- id: Import_Reject
+  name: 导入批次审核驳回
+  code: B-APP-02
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 导入批次审核驳回
+  preconditions:
+  - 批次状态=待审核且已填写意见
+  postconditions:
+  - field: ImportBatch.batchStatus
+    setValue: 已驳回
+  appliedRules: []
+  requiredPermissions:
+  - PERM-IMPORT-REJECT
+  syncTriggers: []
+- id: Import_Return
+  name: 导入批次退回修改
+  code: B-APP-03
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 导入批次退回修改
+  preconditions:
+  - 批次状态=待审核且已填写说明
+  postconditions:
+  - field: ImportBatch.batchStatus
+    setValue: 草稿
+  appliedRules: []
+  requiredPermissions:
+  - PERM-IMPORT-RETURN
+  syncTriggers: []
+- id: Issue_Scan
+  name: 执行数据校验扫描
+  code: FUNC-19
+  ownerEntity: AGG-ISSUE-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 执行数据校验扫描
+  preconditions: []
+  postconditions:
+  - field: QualityIssue.handleStatus
+    setValue: 待处理
+  appliedRules:
+  - RULE-CHECK-GEN-SPAN
+  - RULE-CHECK-DUP-NAME
+  - RULE-CHECK-ORPHAN
+  requiredPermissions:
+  - PERM-ISSUE-SCAN
+  syncTriggers: []
+- id: Issue_FixSpan
+  name: 修复父子世代跨度
+  code: FUNC-20
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 修复父子世代跨度
+  preconditions:
+  - 存在可修复的跨度异常
+  postconditions: []
+  appliedRules:
+  - RULE-CHECK-GEN-SPAN
+  requiredPermissions:
+  - PERM-ISSUE-FIX-SPAN
+  syncTriggers:
+  - behaviorRef: Issue_MarkFixed
+    description: 修复/合并/删除孤立后将涉及校验问题标记已修复
+- id: Issue_MergePerson
+  name: 合并重名人员
+  code: FUNC-21
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 合并重名人员
+  preconditions:
+  - 主人员与次人员均有效且不同
+  postconditions:
+  - field: Person.archiveStatus
+    setValue: 次人员已作废
+  appliedRules: []
+  requiredPermissions:
+  - PERM-ISSUE-MERGE
+  syncTriggers:
+  - behaviorRef: Relation_MigrateToMain
+    description: 合并次人员作废后迁移其亲属关系至主人员（LNK-08）
+- id: Issue_DeleteOrphan
+  name: 删除孤立人员
+  code: FUNC-22
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除孤立人员
+  preconditions:
+  - 目标人员经R-07判定为孤立
+  postconditions:
+  - field: Person.archiveStatus
+    setValue: 已作废
+  appliedRules:
+  - RULE-CHECK-ORPHAN
+  requiredPermissions:
+  - PERM-ISSUE-DELETE-ORPHAN
+  syncTriggers:
+  - ruleRef: RULE-PERSON-HAS-DAUGHTER-DETAIL
+    behaviorRef: DaughterDetail_ArchiveByPerson
+    description: 存在女儿详情（R-08 满足）时联动作废（LNK-01a）
+  - behaviorRef: Issue_MarkFixed
+    description: 修复/合并/删除孤立后将涉及校验问题标记已修复
+- id: Issue_Rollback
+  name: 回滚上次修复
+  code: FUNC-23
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 回滚上次修复
+  preconditions:
+  - 存在未回滚的快照文件
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-ISSUE-ROLLBACK
+  syncTriggers:
+  - behaviorRef: Relation_RestoreSnapshot
+    description: 回滚人员快照后链式恢复关系快照（LNK-10）
+- id: Issue_Ignore
+  name: 忽略或取消忽略校验问题
+  code: FUNC-24
+  ownerEntity: AGG-ISSUE-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 忽略或取消忽略校验问题
+  preconditions:
+  - 问题记录存在
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-ISSUE-IGNORE
+  syncTriggers: []
+- id: Issue_Confirm
+  name: 确认或取消确认校验问题
+  code: FUNC-25
+  ownerEntity: AGG-ISSUE-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 确认或取消确认校验问题
+  preconditions:
+  - 问题记录存在
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-ISSUE-CONFIRM
+  syncTriggers: []
+- id: ReplaceEntry_Save
+  name: 保存替换词条
+  code: FUNC-26
+  ownerEntity: AGG-REPLACE-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 保存替换词条
+  preconditions:
+  - 原词目标词合法非空
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-DICT-REPLACE-SAVE
+  syncTriggers: []
+- id: ReplaceEntry_Delete
+  name: 删除替换词条
+  code: FUNC-27
+  ownerEntity: AGG-REPLACE-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 删除替换词条
+  preconditions:
+  - 用户自定义词条非保护词
+  postconditions:
+  - field: ReplaceEntry.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions:
+  - PERM-DICT-REPLACE-DELETE
+  syncTriggers: []
+- id: ProjectMeta_Save
+  name: 维护项目档案信息
+  code: FUNC-28
+  ownerEntity: AGG-PROJECT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 维护项目档案信息
+  preconditions:
+  - 谱名非空
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-PROJECT-META-SAVE
+  syncTriggers: []
+- id: Export_PersonData
+  name: 导出人员数据文件
+  code: FUNC-29
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 导出人员数据文件
+  preconditions:
+  - 范围与字段已选且世代起<=止
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-EXPORT-PERSON-DATA
+  syncTriggers: []
+- id: Export_FamilyPdf
+  name: 生成族谱 PDF
+  code: FUNC-30
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 生成族谱 PDF
+  preconditions:
+  - 谱名非空
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-EXPORT-FAMILY-PDF
+  syncTriggers: []
+- id: Kinship_Calculate
+  name: 五服与九族计算
+  code: FUNC-31
+  ownerEntity: AGG-KINSHIP-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 五服与九族计算
+  preconditions:
+  - 已指定基准人员
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-KINSHIP-CALC
+  syncTriggers: []
+- id: Data_BackupExport
+  name: 导出数据备份
+  code: FUNC-32
+  ownerEntity: AGG-PROJECT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 导出数据备份
+  preconditions:
+  - 数据库可访问
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-BACKUP-EXPORT
+  syncTriggers: []
+- id: Data_BackupRestore
+  name: 恢复数据备份
+  code: FUNC-33
+  ownerEntity: AGG-PROJECT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 恢复数据备份
+  preconditions:
+  - 备份有效且已二次确认
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-BACKUP-RESTORE
+  syncTriggers: []
+- id: Data_Reset
+  name: 重置项目数据
+  code: FUNC-34
+  ownerEntity: AGG-PROJECT-001
+  behaviorType: COMMAND
+  triggerType: USER_ACTION
+  description: 重置项目数据
+  preconditions:
+  - 用户二次确认
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-DATA-RESET
+  syncTriggers: []
+- id: Person_QueryList
+  name: 族谱成员综合查询
+  code: Q-01
+  ownerEntity: AGG-PERSON-001
+  behaviorType: QUERY
+  triggerType: USER_ACTION
+  description: 族谱成员综合查询
+  preconditions: []
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-Q-PERSON-LIST
+  syncTriggers: []
+  queryReportRef: REP-01
+- id: Person_StatsByGeneration
+  name: 世代人口分布统计
+  code: Q-02
+  ownerEntity: AGG-PERSON-001
+  behaviorType: QUERY
+  triggerType: USER_ACTION
+  description: 世代人口分布统计
+  preconditions: []
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-Q-STATS-GEN
+  syncTriggers: []
+  queryReportRef: REP-02
+- id: Branch_StatsSummary
+  name: 分支人口汇总查询
+  code: Q-03
+  ownerEntity: AGG-BRANCH-001
+  behaviorType: QUERY
+  triggerType: USER_ACTION
+  description: 分支人口汇总查询
+  preconditions: []
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-Q-STATS-BRANCH
+  syncTriggers: []
+  queryReportRef: REP-03
+- id: Issue_StatsSummary
+  name: 数据校验问题分布统计
+  code: Q-04
+  ownerEntity: AGG-ISSUE-001
+  behaviorType: QUERY
+  triggerType: USER_ACTION
+  description: 数据校验问题分布统计
+  preconditions: []
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-Q-STATS-ISSUE
+  syncTriggers: []
+  queryReportRef: REP-04
+- id: Person_OverviewStats
+  name: 族谱人口概况总览
+  code: Q-05
+  ownerEntity: AGG-PERSON-001
+  behaviorType: QUERY
+  triggerType: USER_ACTION
+  description: 族谱人口概况总览
+  preconditions: []
+  postconditions: []
+  appliedRules: []
+  requiredPermissions:
+  - PERM-Q-STATS-OVERVIEW
+  syncTriggers: []
+  queryReportRef: REP-05
+- id: Import_WritePersons
+  name: 导入写入人员档案
+  code: B-01
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 导入写入人员档案
+  preconditions:
+  - 导入批次已审核通过
+  postconditions: []
+  appliedRules:
+  - RULE-IMPORT-DEDUP-MATCH
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: Import_LinkRelations
+    description: 人员写入完成后链式挂接亲属关系（LNK-06）
+- id: Import_LinkRelations
+  name: 导入挂接亲属关系
+  code: B-02
+  ownerEntity: AGG-KINSHIP-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 导入挂接亲属关系
+  preconditions:
+  - B-01完成
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: Import_BuildFamilies
+    description: 亲属关系挂接完成后链式组建家庭（LNK-06）
+- id: Import_BuildFamilies
+  name: 导入组建家庭关联
+  code: B-03
+  ownerEntity: AGG-FAMILY-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 导入组建家庭关联
+  preconditions:
+  - B-02完成
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: Import_UpdateResult
+    description: 家庭组建完成后回填导入批次结果（LNK-06）
+- id: Import_UpdateResult
+  name: 回填导入批次处理结果
+  code: B-04
+  ownerEntity: AGG-IMPORT-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 回填导入批次处理结果
+  preconditions:
+  - B-03完成
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Person_RecalcChildren
+  name: 重算人员子嗣数量
+  code: B-05
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 重算人员子嗣数量
+  preconditions:
+  - 亲属关系变更后
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: DaughterDetail_ArchiveByPerson
+  name: 作废关联女儿详情
+  code: B-06
+  ownerEntity: AGG-DAUGHTER-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 作废关联女儿详情
+  preconditions:
+  - 触发人员已作废
+  postconditions:
+  - field: DaughterDetail.flag
+    setValue: 0
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Event_ClearPersonRef
+  name: 清理人员关联事件归属
+  code: B-07
+  ownerEntity: AGG-EVENT-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 清理人员关联事件归属
+  preconditions:
+  - 触发人员已作废
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Event_ClearFamilyRef
+  name: 清理家庭关联事件归属
+  code: B-08
+  ownerEntity: AGG-EVENT-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 清理家庭关联事件归属
+  preconditions:
+  - 触发家庭已作废
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Branch_ClearPersons
+  name: 清理分支下人员归属
+  code: B-09
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 清理分支下人员归属
+  preconditions:
+  - 分支已删除
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Person_ClearGenSet
+  name: 清理人员字辈表关联
+  code: B-10
+  ownerEntity: AGG-PERSON-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 清理人员字辈表关联
+  preconditions:
+  - 字辈表已删除
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Relation_MigrateToMain
+  name: 迁移合并人员的亲属关系
+  code: B-11
+  ownerEntity: AGG-KINSHIP-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 迁移合并人员的亲属关系
+  preconditions:
+  - 次人员已作废
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: FamilyChild_MigrateToMain
+    description: 关系迁移后迁移家庭子女归属（LNK-08）
+- id: FamilyChild_MigrateToMain
+  name: 迁移合并人员的家庭子女归属
+  code: B-12
+  ownerEntity: AGG-FAMILY-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 迁移合并人员的家庭子女归属
+  preconditions:
+  - B-11完成
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: Issue_MarkFixed
+    description: 修复/合并/删除孤立后将涉及校验问题标记已修复
+- id: Relation_RestoreSnapshot
+  name: 恢复亲属关系快照
+  code: B-13
+  ownerEntity: AGG-KINSHIP-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 恢复亲属关系快照
+  preconditions:
+  - 回滚快照存在
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: Family_RestoreSnapshot
+    description: 关系恢复后恢复家庭快照（LNK-10）
+- id: Family_RestoreSnapshot
+  name: 恢复家庭与子女快照
+  code: B-14
+  ownerEntity: AGG-FAMILY-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 恢复家庭与子女快照
+  preconditions:
+  - B-13完成
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers:
+  - behaviorRef: Issue_RestoreStatus
+    description: 家庭恢复后恢复问题处理状态（LNK-10）
+- id: Issue_RestoreStatus
+  name: 恢复校验问题状态
+  code: B-15
+  ownerEntity: AGG-ISSUE-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 恢复校验问题状态
+  preconditions:
+  - B-14完成
+  postconditions: []
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []
+- id: Issue_MarkFixed
+  name: 标记校验问题已修复
+  code: B-16
+  ownerEntity: AGG-ISSUE-001
+  behaviorType: COMMAND
+  triggerType: SYSTEM
+  description: 标记校验问题已修复
+  preconditions:
+  - 源修复行为已完成
+  postconditions:
+  - field: QualityIssue.handleStatus
+    setValue: 已修复
+  appliedRules: []
+  requiredPermissions: []
+  syncTriggers: []

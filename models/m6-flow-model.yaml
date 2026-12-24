@@ -1,0 +1,340 @@
+model_type: FLOW
+version: '1.0'
+domain: 族谱管理
+flows:
+- id: FLOW-IMPORT-APPROVAL
+  businessCode: PROC-APP-01
+  name: 导入批次审核审批流
+  flowType: APPROVAL
+  description: 导入批次由族谱管理员进行单级或签审批：通过落库、驳回作废、退回修改回草稿
+  businessObjectRefs:
+  - AGG-IMPORT-001
+  roleRefs:
+  - ROLE-FAMILY-ADMIN
+  trigger:
+    triggerType: BEHAVIOR
+    behaviorRef: Import_Submit
+  startActivity: start
+  endActivities:
+  - end_ok
+  - end_reject
+  - end_return
+  nodeGraph:
+    nodes:
+    - id: start
+      type: start
+      name: 开始
+    - id: import_audit
+      type: approval_task
+      name: 族谱管理员审批
+      role_ref: ROLE-FAMILY-ADMIN
+      behavior_ref: Import_Approve
+      outcomes:
+      - APPROVE
+      - REJECT
+      - RETURN
+    - id: end_ok
+      type: end
+      name: 审核通过结束
+      result: APPROVED
+    - id: end_reject
+      type: end
+      name: 审核驳回结束
+      result: REJECTED
+    - id: end_return
+      type: end
+      name: 退回修改结束
+      result: RETURNED
+    edges:
+    - source: start
+      target: import_audit
+    - source: import_audit
+      target: end_ok
+      approval_outcome: APPROVE
+    - source: import_audit
+      target: end_reject
+      approval_outcome: REJECT
+    - source: import_audit
+      target: end_return
+      approval_outcome: RETURN
+  activities:
+  - activityId: import_audit
+    name: 族谱管理员审批
+    activityType: APPROVAL_TASK
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Import_Approve
+    outcomes:
+    - outcome: APPROVE
+      behaviorRef: Import_Approve
+      target: end_ok
+    - outcome: REJECT
+      behaviorRef: Import_Reject
+      target: end_reject
+    - outcome: RETURN
+      behaviorRef: Import_Return
+      target: end_return
+- id: FLOW-CLAN-BUILD
+  businessCode: PROC-01
+  name: 族谱数据建档与治理流程
+  flowType: COLLABORATION
+  description: 从基础准备、数据录入/导入审批落库到数据校验治理的端到端协同流程指引
+  businessObjectRefs:
+  - AGG-PERSON-001
+  - AGG-KINSHIP-001
+  - AGG-FAMILY-001
+  - AGG-BRANCH-001
+  - AGG-GENSET-001
+  - AGG-IMPORT-001
+  - AGG-ISSUE-001
+  roleRefs:
+  - ROLE-ENTRY-OPERATOR
+  - ROLE-FAMILY-ADMIN
+  trigger:
+    triggerType: MANUAL
+  startActivity: start
+  endActivities:
+  - end_build
+  nodeGraph:
+    nodes:
+    - id: start
+      type: start
+      name: 开始
+    - id: n_prepare
+      type: system_task
+      name: 项目与基础资料准备
+      behavior_ref: ProjectMeta_Save
+      role_ref: ROLE-FAMILY-ADMIN
+    - id: n_choose_src
+      type: gateway
+      name: 选择数据来源
+      branches:
+      - target: n_manual
+        condition: sourceType == 'manual'
+      - target: n_draft
+        condition: sourceType == 'import'
+        is_default: true
+    - id: n_manual
+      type: behavior_call
+      name: 手工录入核心档案
+      behavior_ref: Person_Save
+    - id: n_draft
+      type: behavior_call
+      name: 保存导入草稿
+      behavior_ref: Import_SaveDraft
+    - id: n_submit
+      type: behavior_call
+      name: 提交导入审核
+      behavior_ref: Import_Submit
+    - id: n_audit_subflow
+      type: sub_flow_call
+      name: 导入批次审核子流程
+      subFlowRef: FLOW-IMPORT-APPROVAL
+    - id: n_scan
+      type: behavior_call
+      name: 数据质量扫描
+      behavior_ref: Issue_Scan
+    - id: n_gw_quality
+      type: gateway
+      name: 质量判断网关 R-09
+      branches:
+      - target: end_build
+        rule_ref: RULE-NO-UNRESOLVED-HARD-ISSUE
+      - target: n_govern
+        is_default: true
+    - id: n_govern
+      type: system_task
+      name: 数据治理处置
+      behavior_ref: Issue_FixSpan
+    - id: end_build
+      type: end
+      name: 建档治理完成
+      result: APPROVED
+    edges:
+    - source: start
+      target: n_prepare
+    - source: n_prepare
+      target: n_choose_src
+    - source: n_choose_src
+      target: n_manual
+    - source: n_choose_src
+      target: n_draft
+    - source: n_manual
+      target: n_scan
+    - source: n_draft
+      target: n_submit
+    - source: n_submit
+      target: n_audit_subflow
+    - source: n_audit_subflow
+      target: n_scan
+    - source: n_audit_subflow
+      target: n_draft
+    - source: n_scan
+      target: n_gw_quality
+    - source: n_gw_quality
+      target: end_build
+    - source: n_gw_quality
+      target: n_govern
+    - source: n_govern
+      target: n_scan
+  activities:
+  - activityId: n_manual
+    name: 手工录入核心档案
+    roleRef: ROLE-ENTRY-OPERATOR
+    behaviorRef: Person_Save
+  - activityId: n_draft
+    name: 保存导入草稿
+    roleRef: ROLE-ENTRY-OPERATOR
+    behaviorRef: Import_SaveDraft
+  - activityId: n_submit
+    name: 提交导入审核
+    roleRef: ROLE-ENTRY-OPERATOR
+    behaviorRef: Import_Submit
+  - activityId: n_audit_subflow
+    name: 导入批次审核子流程
+    subFlowRef: FLOW-IMPORT-APPROVAL
+    roleRef: ROLE-FAMILY-ADMIN
+  - activityId: n_scan
+    name: 数据质量扫描
+    roleRef: ROLE-ENTRY-OPERATOR
+    behaviorRef: Issue_Scan
+  - activityId: n_govern
+    name: 数据治理处置
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Issue_FixSpan
+- id: FLOW-CLAN-EXPORT
+  businessCode: PROC-02
+  name: 族谱成谱与导出协同流程
+  flowType: COLLABORATION
+  description: 成谱配置、质量预检与治理后生成族谱 PDF 或数据导出文件的端到端协同流程指引
+  businessObjectRefs:
+  - AGG-PERSON-001
+  - AGG-PROJECT-001
+  - AGG-REPLACE-001
+  - AGG-ISSUE-001
+  roleRefs:
+  - ROLE-FAMILY-ADMIN
+  trigger:
+    triggerType: MANUAL
+  startActivity: start
+  endActivities:
+  - end_export
+  nodeGraph:
+    nodes:
+    - id: start
+      type: start
+      name: 开始
+    - id: n_cfg
+      type: behavior_call
+      name: 成谱配置准备
+      behavior_ref: ProjectMeta_Save
+    - id: n_scan
+      type: behavior_call
+      name: 导出前质量扫描
+      behavior_ref: Issue_Scan
+    - id: n_gw
+      type: gateway
+      name: 硬错判断网关 R-09
+      branches:
+      - target: n_choose_out
+        rule_ref: RULE-NO-UNRESOLVED-HARD-ISSUE
+      - target: n_fix_choice
+        is_default: true
+    - id: n_fix_choice
+      type: gateway
+      name: 硬错处置分支
+      branches:
+      - target: n_fix
+        condition: fixChoice == 'fix'
+      - target: n_confirm
+        is_default: true
+    - id: n_fix
+      type: behavior_call
+      name: 修复治理
+      behavior_ref: Issue_FixSpan
+    - id: n_confirm
+      type: behavior_call
+      name: 确认知悉硬错
+      behavior_ref: Issue_Confirm
+    - id: n_choose_out
+      type: gateway
+      name: 成果形式分支
+      branches:
+      - target: n_pdf
+        condition: outType == 'pdf'
+      - target: n_xlsx
+        condition: outType == 'data'
+        is_default: true
+    - id: n_pdf
+      type: behavior_call
+      name: 生成族谱 PDF
+      behavior_ref: Export_FamilyPdf
+    - id: n_xlsx
+      type: behavior_call
+      name: 导出人员数据文件
+      behavior_ref: Export_PersonData
+    - id: n_backup
+      type: behavior_call
+      name: 可选备份归档
+      behavior_ref: Data_BackupExport
+    - id: end_export
+      type: end
+      name: 导出完成
+      result: APPROVED
+    edges:
+    - source: start
+      target: n_cfg
+    - source: n_cfg
+      target: n_scan
+    - source: n_scan
+      target: n_gw
+    - source: n_gw
+      target: n_choose_out
+    - source: n_gw
+      target: n_fix_choice
+    - source: n_fix_choice
+      target: n_fix
+    - source: n_fix_choice
+      target: n_confirm
+    - source: n_fix
+      target: n_scan
+    - source: n_confirm
+      target: n_scan
+    - source: n_choose_out
+      target: n_pdf
+    - source: n_choose_out
+      target: n_xlsx
+    - source: n_pdf
+      target: n_backup
+    - source: n_xlsx
+      target: n_backup
+    - source: n_backup
+      target: end_export
+  activities:
+  - activityId: n_cfg
+    name: 成谱配置准备
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: ProjectMeta_Save
+  - activityId: n_scan
+    name: 导出前质量扫描
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Issue_Scan
+  - activityId: n_fix
+    name: 修复治理
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Issue_FixSpan
+  - activityId: n_confirm
+    name: 确认知悉硬错
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Issue_Confirm
+  - activityId: n_pdf
+    name: 生成族谱 PDF
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Export_FamilyPdf
+  - activityId: n_xlsx
+    name: 导出人员数据文件
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Export_PersonData
+  - activityId: n_backup
+    name: 可选备份归档
+    roleRef: ROLE-FAMILY-ADMIN
+    behaviorRef: Data_BackupExport

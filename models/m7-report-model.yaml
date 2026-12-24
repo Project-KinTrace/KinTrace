@@ -1,0 +1,479 @@
+model_type: REPORT
+version: '1.0'
+domain: 族谱管理
+query_reports:
+- id: REP-01
+  name: 族谱成员综合查询
+  alias: personQueryList
+  objectType: LIST_QUERY
+  description: 按姓名/世代/性别/类型/分支等检索族人
+  behaviorRef: Person_QueryList
+  sourceObjects:
+  - objectRef: AGG-PERSON-001
+    alias: person
+    primary: true
+  - objectRef: AGG-BRANCH-001
+    alias: branch
+    primary: false
+  joins:
+  - joinId: J01
+    joinType: LEFT
+    leftSource: person
+    rightSource: branch
+    conditionExpression: person.branchId == branch.id AND branch.flag = 1
+  parameters:
+  - name: name
+    label: 姓名
+    dataType: String
+    required: false
+    allowedOperators:
+    - LIKE
+    sourceField: person.name
+  - name: gender
+    label: 性别
+    dataType: Enum
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.gender
+  - name: branchId
+    label: 所属分支
+    dataType: Integer
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.branchId
+  - name: generationFrom
+    label: 世代起
+    dataType: Integer
+    required: false
+    allowedOperators:
+    - GE
+    sourceField: person.generation
+  - name: generationTo
+    label: 世代止
+    dataType: Integer
+    required: false
+    allowedOperators:
+    - LE
+    sourceField: person.generation
+  - name: personType
+    label: 人员类型
+    dataType: Enum
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.personType
+  - name: isAlive
+    label: 是否在世
+    dataType: Enum
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.isAlive
+  - name: showInMain
+    label: 仅在主列表显示
+    dataType: Boolean
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.showInMain
+  conditions:
+  - conditionId: C01
+    leftExpression: person.name
+    operator: LIKE
+    parameterRef: name
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  - conditionId: C02
+    leftExpression: person.gender
+    operator: EQ
+    parameterRef: gender
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  - conditionId: C03
+    leftExpression: person.branchId
+    operator: EQ
+    parameterRef: branchId
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  - conditionId: C04
+    leftExpression: person.generation
+    operator: GE
+    parameterRef: generationFrom
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  - conditionId: C05
+    leftExpression: person.generation
+    operator: LE
+    parameterRef: generationTo
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  - conditionId: C06
+    leftExpression: person.personType
+    operator: EQ
+    parameterRef: personType
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  - conditionId: C07
+    leftExpression: person.isAlive
+    operator: EQ
+    parameterRef: isAlive
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  fixedConditions:
+  - person.flag = 1
+  - person.archive_status = '正常'
+  resultColumns:
+  - name: id
+    label: 人员ID
+    dataType: Integer
+    sourceExpression: person.id
+    aggregateFunction: NONE
+  - name: name
+    label: 姓名
+    dataType: String
+    sourceExpression: person.name
+    aggregateFunction: NONE
+  - name: gender
+    label: 性别
+    dataType: String
+    sourceExpression: person.gender
+    aggregateFunction: NONE
+  - name: generation
+    label: 世代
+    dataType: Integer
+    sourceExpression: person.generation
+    aggregateFunction: NONE
+  - name: personType
+    label: 人员类型
+    dataType: String
+    sourceExpression: person.personType
+    aggregateFunction: NONE
+  - name: branchName
+    label: 所属分支
+    dataType: String
+    sourceExpression: branch.branchName
+    aggregateFunction: NONE
+  - name: genNameRel
+    label: 字辈关联
+    dataType: String
+    sourceExpression: person.genNameRel
+    aggregateFunction: NONE
+  - name: isAlive
+    label: 是否在世
+    dataType: String
+    sourceExpression: person.isAlive
+    aggregateFunction: NONE
+  groupBy: []
+  sortBy:
+  - field: generation
+    direction: ASC
+  - field: rank
+    direction: ASC
+  - field: id
+    direction: ASC
+  pagination:
+    enabled: true
+    defaultPageSize: 20
+    allowedPageSizes:
+    - 20
+    - 50
+    - 100
+  exportFormats:
+  - XLSX
+  - CSV
+- id: REP-02
+  name: 世代人口分布统计表
+  alias: genStats
+  objectType: FIXED_REPORT
+  description: 按世代汇总男女/总数/在世/已故
+  behaviorRef: Person_StatsByGeneration
+  sourceObjects:
+  - objectRef: AGG-PERSON-001
+    alias: person
+    primary: true
+  joins: []
+  parameters:
+  - name: branchId
+    label: 所属分支
+    dataType: Integer
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.branchId
+  conditions:
+  - conditionId: C01
+    leftExpression: person.branchId
+    operator: EQ
+    parameterRef: branchId
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  fixedConditions:
+  - person.flag = 1
+  - person.archive_status = '正常'
+  resultColumns:
+  - name: generation
+    label: 世代
+    dataType: Integer
+    sourceExpression: person.generation
+    aggregateFunction: NONE
+  - name: maleCount
+    label: 男性人数
+    dataType: Integer
+    sourceExpression: person.gender
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: gender = '男'
+  - name: femaleCount
+    label: 女性人数
+    dataType: Integer
+    sourceExpression: person.gender
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: gender = '女'
+  - name: totalCount
+    label: 总人数
+    dataType: Integer
+    sourceExpression: person.id
+    aggregateFunction: COUNT
+  - name: aliveCount
+    label: 在世人数
+    dataType: Integer
+    sourceExpression: person.isAlive
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: is_alive = '是'
+  - name: deadCount
+    label: 已故人数
+    dataType: Integer
+    sourceExpression: person.isAlive
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: is_alive = '否'
+  groupBy:
+  - person.generation
+  sortBy:
+  - field: generation
+    direction: ASC
+  pagination:
+    enabled: false
+  exportFormats:
+  - XLSX
+  - CSV
+- id: REP-03
+  name: 分支人口汇总报表
+  alias: branchStats
+  objectType: FIXED_REPORT
+  description: 按分支统计直属人员规模与世代跨度
+  behaviorRef: Branch_StatsSummary
+  sourceObjects:
+  - objectRef: AGG-BRANCH-001
+    alias: branch
+    primary: true
+  - objectRef: AGG-PERSON-001
+    alias: person
+    primary: false
+  joins:
+  - joinId: J01
+    joinType: LEFT
+    leftSource: branch
+    rightSource: person
+    conditionExpression: person.branchId == branch.id AND person.flag = 1 AND person.archiveStatus = '正常'
+  parameters:
+  - name: branchName
+    label: 分支名称
+    dataType: String
+    required: false
+    allowedOperators:
+    - LIKE
+    sourceField: branch.branchName
+  conditions:
+  - conditionId: C01
+    leftExpression: branch.branchName
+    operator: LIKE
+    parameterRef: branchName
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  fixedConditions:
+  - branch.flag = 1
+  resultColumns:
+  - name: branchId
+    label: 分支ID
+    dataType: Integer
+    sourceExpression: branch.id
+    aggregateFunction: NONE
+  - name: branchName
+    label: 分支名称
+    dataType: String
+    sourceExpression: branch.branchName
+    aggregateFunction: NONE
+  - name: totalCount
+    label: 直属总人数
+    dataType: Integer
+    sourceExpression: person.id
+    aggregateFunction: COUNT
+  - name: maleCount
+    label: 男性人数
+    dataType: Integer
+    sourceExpression: person.gender
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: gender = '男'
+  - name: femaleCount
+    label: 女性人数
+    dataType: Integer
+    sourceExpression: person.gender
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: gender = '女'
+  - name: minGeneration
+    label: 最早世代
+    dataType: Integer
+    sourceExpression: person.generation
+    aggregateFunction: MIN
+  - name: maxGeneration
+    label: 最晚世代
+    dataType: Integer
+    sourceExpression: person.generation
+    aggregateFunction: MAX
+  groupBy:
+  - branch.id
+  - branch.branchName
+  sortBy:
+  - field: generationOffset
+    direction: ASC
+  - field: branchName
+    direction: ASC
+  pagination:
+    enabled: true
+    defaultPageSize: 50
+  exportFormats:
+  - XLSX
+  - CSV
+- id: REP-04
+  name: 数据校验问题分布统计表
+  alias: issueStats
+  objectType: FIXED_REPORT
+  description: 按检查项与严重度统计各处理状态问题数量
+  behaviorRef: Issue_StatsSummary
+  sourceObjects:
+  - objectRef: AGG-ISSUE-001
+    alias: issue
+    primary: true
+  joins: []
+  parameters:
+  - name: severity
+    label: 严重度
+    dataType: String
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: issue.severity
+  conditions:
+  - conditionId: C01
+    leftExpression: issue.severity
+    operator: EQ
+    parameterRef: severity
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  fixedConditions:
+  - issue.flag = 1
+  resultColumns:
+  - name: checkCode
+    label: 检查项编码
+    dataType: String
+    sourceExpression: issue.checkCode
+    aggregateFunction: NONE
+  - name: issueName
+    label: 问题名称
+    dataType: String
+    sourceExpression: issue.issueName
+    aggregateFunction: NONE
+  - name: severity
+    label: 严重度
+    dataType: String
+    sourceExpression: issue.severity
+    aggregateFunction: NONE
+  - name: pendingCount
+    label: 待处理数
+    dataType: Integer
+    sourceExpression: issue.handleStatus
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: handle_status = '待处理'
+  - name: fixedCount
+    label: 已修复数
+    dataType: Integer
+    sourceExpression: issue.handleStatus
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: handle_status = '已修复'
+  - name: totalCount
+    label: 问题合计数
+    dataType: Integer
+    sourceExpression: issue.id
+    aggregateFunction: COUNT
+  groupBy:
+  - issue.checkCode
+  - issue.issueName
+  - issue.severity
+  sortBy:
+  - field: pendingCount
+    direction: DESC
+  pagination:
+    enabled: false
+  exportFormats:
+  - XLSX
+  - CSV
+- id: REP-05
+  name: 族谱人口概况总览
+  alias: overviewStats
+  objectType: FIXED_REPORT
+  description: 单行核心指标：总人数、世代数、分支数、男女、在世、六类人员类型分布
+  behaviorRef: Person_OverviewStats
+  sourceObjects:
+  - objectRef: AGG-PERSON-001
+    alias: person
+    primary: true
+  joins: []
+  parameters:
+  - name: branchId
+    label: 所属分支
+    dataType: Integer
+    required: false
+    allowedOperators:
+    - EQ
+    sourceField: person.branchId
+  conditions:
+  - conditionId: C01
+    leftExpression: person.branchId
+    operator: EQ
+    parameterRef: branchId
+    logicalConnector: AND
+    skipWhenParameterEmpty: true
+  fixedConditions:
+  - person.flag = 1
+  - person.archive_status = '正常'
+  resultColumns:
+  - name: totalPersons
+    label: 总人数
+    dataType: Integer
+    sourceExpression: person.id
+    aggregateFunction: COUNT
+  - name: maleCount
+    label: 男性人数
+    dataType: Integer
+    sourceExpression: person.gender
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: gender = '男'
+  - name: femaleCount
+    label: 女性人数
+    dataType: Integer
+    sourceExpression: person.gender
+    aggregateFunction: COUNT_CONDITION
+    conditionFilter: gender = '女'
+  - name: generationCount
+    label: 世代数
+    dataType: Integer
+    sourceExpression: person.generation
+    aggregateFunction: COUNT_DISTINCT
+  groupBy: []
+  sortBy: []
+  pagination:
+    enabled: false
+  exportFormats:
+  - XLSX
+  - CSV
