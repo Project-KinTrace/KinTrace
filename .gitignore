@@ -3,7 +3,7 @@ techbase
 go-techbase
 *.log
 log/
-data/
+/data/
 bin/
 node_modules/
 dist/

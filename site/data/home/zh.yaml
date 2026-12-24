@@ -1,0 +1,75 @@
+sections: [hero, metrics, cards, cta]
+
+hero:
+  align: center
+  eyebrow: 'KinTrace 脉迹 · 族谱与宗祠家谱'
+  title_lines:
+    - words: [{ text: '敦厚根本，不忘所自' }]
+    - words: [{ text: '让每一代人都被记住。' }]
+  lead: '基于 opic-techbase 与七模型本体构建的族谱管理 B/S 系统：2757 人真实家谱数据、唯一 ID 与源记录溯源、四版式 PDF 成谱、统一人物卡片、数据校验与导入审批。'
+  note: 在册 2757 人 · 3 个分支房派 · 最高 56 世 · 底本《铺背罗氏四修族谱》
+  note_icon: fa-solid fa-circle-check
+  actions:
+    - { label: '阅读文档', url: docs/, icon: fa-solid fa-book, style: primary }
+    - { label: '查看源码', url: 'https://github.com/Project-KinTrace/KinTrace', external: true, icon: fa-brands fa-github, style: ghost }
+
+metrics:
+  title: 家谱数据概览
+  items:
+    - { value: 2757, label: 在册族人 }
+    - { value: 56, label: 最高世代 }
+    - { value: 22, label: 兆昌系字辈 }
+    - { value: 4, label: 成谱版式 }
+
+cards:
+  eyebrow: 文档导航
+  title: 'KinTrace 工程文档'
+  columns: 4
+  items:
+    - title: '项目定位'
+      meta: Overview
+      icon: fa-solid fa-compass
+      desc: '系统定位、真实数据集、核心能力与工程基线关系。'
+      url: docs/overview/
+    - title: '快速开始'
+      meta: Quick Start
+      icon: fa-solid fa-rocket
+      desc: '环境准备、本地启动、默认账号与冒烟路径。'
+      url: docs/quickstart/
+    - title: '架构'
+      meta: Architecture
+      icon: fa-solid fa-diagram-project
+      desc: '两个运行单元、请求链路、数据面与七模型本体。'
+      url: docs/architecture/
+    - title: '数据模型'
+      meta: Data Model
+      icon: fa-solid fa-database
+      desc: '十个业务对象（OBJ-01~10）与关键业务规则。'
+      url: docs/data-model/
+    - title: '成谱导出'
+      meta: Export
+      icon: fa-solid fa-book-open
+      desc: '四版式 PDF、统一人物卡片契约与印刷参数。'
+      url: docs/export/
+    - title: '部署指南'
+      meta: Deployment
+      icon: fa-solid fa-server
+      desc: '构建、compose、迁移与官方文档站发布。'
+      url: docs/deployment/
+    - title: 'FAQ'
+      meta: 常见问题
+      icon: fa-solid fa-circle-question
+      desc: '数据、规则、审批与导出的常见问题速查。'
+      url: docs/faq/
+    - title: 'GitHub'
+      meta: 源码仓库
+      icon: fa-brands fa-github
+      desc: 'Project-KinTrace/KinTrace 公开仓库。'
+      url: 'https://github.com/Project-KinTrace/KinTrace'
+
+cta:
+  title: '从快速开始，把族谱数字化跑起来。'
+  text: '零依赖默认配置即可本地运行：goose 迁移、M5 种子、2757 人真实数据与四版式成谱。'
+  label: '快速开始'
+  url: docs/quickstart/
+  style: primary
