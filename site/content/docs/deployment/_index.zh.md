@@ -49,7 +49,9 @@ make compose-down
 
 ## 官方文档站
 
-文档站位于 `site/`，基于 OINK（Hugo Module `github.com/pgsty/oink`）构建，经 `.github/workflows/github-pages.yaml` 推送到 `main` 后自动发布到 <https://project-kintrace.github.io/KinTrace/>。
+官方文档站已上线：<https://project-kintrace.github.io/KinTrace/>，并已登记在仓库主页右上方 About 区的 Website 字段。
+
+文档站位于 `site/`，基于 OINK（Hugo Module `github.com/pgsty/oink`）构建，经 `.github/workflows/github-pages.yaml` 推送到 `main` 后自动发布。
 
 ```bash
 cd site
