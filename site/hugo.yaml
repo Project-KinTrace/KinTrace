@@ -1,0 +1,55 @@
+# OINK 站点配置 — KinTrace · 脉迹 官方文档
+# 本地预览: cd site && make dev       （使用本地 oink 主题，离线可用）
+# 生产构建: hugo --environment production（主题经 Hugo Module 从 Go Proxy 拉取）
+title: &siteTitle 'KinTrace · 脉迹 — 族谱管理与宗祠家谱系统'
+baseURL: https://project-kintrace.github.io/KinTrace/
+defaultContentLanguage: zh
+enableRobotsTXT: true
+enableEmoji: true
+timeZone: Asia/Shanghai
+
+languages:
+  zh:
+    label: 简体中文
+    locale: zh-CN
+    weight: 1
+    title: *siteTitle
+    hasCJKLanguage: true
+    params:
+      description: 'KinTrace 脉迹：基于 opic-techbase 与七模型本体的族谱管理与宗祠家谱 B/S 系统，支持 2757 人真实家谱数据、四版式 PDF 成谱与全量齿录。'
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+    parser:
+      attribute:
+        block: true
+      wrapStandAloneImageWithinParagraph: false
+  highlight:
+    noClasses: false
+
+outputs:
+  home: [HTML, markdown, LLMS]
+  page: [HTML, markdown]
+  section: [HTML, RSS, print, markdown]
+
+params:
+  offline_search: true
+  copyright:
+    authors: wjluo
+    from_year: 2026
+  footer_center_info: '敦厚根本，不忘所自 · 传承弘扬传统文化'
+  ui:
+    preset: paper
+    preset_menu: [paper, slate, github, ink, news, terminal]
+    dark_mode: true
+    section_index: cards
+    blog_index: cards
+    sidebar_menu_foldable: true
+    sidebar_icon_policy: groups
+    backlinks: true
+
+module:
+  imports:
+    - path: github.com/pgsty/oink

@@ -1,4 +1,7 @@
-# opic-techbase
+> 📚 **完整工程文档 / Documentation**: <https://project-kintrace.github.io/KinTrace/>  
+> 规范驱动开发：开工先读 [`AGENTS.md`](AGENTS.md)，本体模型见 [`models/`](models/)，开发手册见 [`docs/`](docs/)。
+
+# KinTrace · 脉迹
 
 > English: [README.md](README.md)
 
@@ -7,81 +10,91 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](frontend/package.json)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](migrations)
 
-[文档](#文档) | [架构](#架构) | [使用](#使用) | [部署](#部署) | [路线图](#路线图) | [许可证](#许可证)
+[文档](https://project-kintrace.github.io/KinTrace/) | [架构](#架构) | [核心能力](#核心能力) | [使用](#使用) | [部署](#部署) | [许可证](#许可证)
 
-**opic-techbase 是 OPIC 开放智能算力平台的技术底座**：一个 Go + React 的单仓应用，把内部系统都需要的横向能力——账号与权限、RBAC、防篡改审计留痕、轻量审批工作流引擎，以及基于 Temporal 的流程编排设计器——统一收敛到 `returnInfo` 响应信封与 OPIC 本体七模型注册表之后。
+**KinTrace（脉迹）是族谱管理与宗祠家谱 B/S 系统**：基于 [opic-techbase](https://github.com/Project-Opic/opic-techbase) 脚手架（gopherforge 工程模式）与七模型本体全量落地的家谱域可运行应用，覆盖人员、亲属关系、家庭与家庭子女、分支房派、字辈表、女儿详情、人生事件、导入批次、数据校验问题与替换词条的完整生命周期，并支持以四种传统版式渲染可印刷的家谱成谱。
 
-平台侧关注的是「一个组织如何把内部系统管起来」。opic-techbase 把这些横向能力做成可复用的底座，业务域（各能力中心）只需接入自己的表与页面，不必重复实现鉴权、审计、审批与监控。
+系统关注家谱编修的一个核心问题：如何让 2,757 条真实族人记录保持「事实为真、可追溯」？每条导入记录都带唯一 ID 与源记录溯源，世代统一存整数世次（中文「十二世」解析为 12），子嗣数量按父子/父女关系只读派生，删除一律逻辑删除（`flag=0`）且 R-01 拦截仍有有效关系引用的人员，只有导入批次设一道人工审批（提交 / 通过 / 驳回 / 退回修改 / 撤回）。
 
-本仓库包含后端服务（Gin）、管理控制台前端（React + Ant Design）、数据库迁移、本体模型（YAML）、部署编排与开发文档。
+本仓库包含后端服务（Gin）、控制台前端（React + Ant Design）、业务迁移、本体模型（YAML）、OINK 官方文档站（`site/`）、部署编排与开发文档。
 
 ## 文档
 
+官方文档站基于 [OINK](https://oink.pgsty.com/) 构建，经 GitHub Pages 发布：
+
+**<https://project-kintrace.github.io/KinTrace/>**
+
 | 文档 | 内容 |
 |---|---|
-| [新人培训入门](docs/ONBOARDING.md) | 背景 / 架构 / 环境 / 首次启动 / 开发流程 |
-| [编译与部署指南](docs/DEPLOYMENT.md) | 构建、生产部署、迁移回滚、fork 清单 |
-| [运维手册](docs/OPERATIONS.md) | 健康检查 / 监控告警 / 日志 / 备份 / 凭据 / 故障速查 |
-| [FAQ](docs/FAQ.md) | 实战踩坑速查（SSO / SQL / 部署 / 前端 / AI） |
+| [项目定位](https://project-kintrace.github.io/KinTrace/docs/overview/) | 定位、真实数据集、核心能力、与 opic-techbase 的关系 |
+| [快速开始](https://project-kintrace.github.io/KinTrace/docs/quickstart/) | 环境、本地启动、默认账号、冒烟路径 |
+| [架构](https://project-kintrace.github.io/KinTrace/docs/architecture/) | 两个运行单元、请求链路、数据面、七模型本体 |
+| [数据模型](https://project-kintrace.github.io/KinTrace/docs/data-model/) | 十个业务对象（OBJ-01~10）与关键规则 |
+| [成谱导出](https://project-kintrace.github.io/KinTrace/docs/export/) | 四版式 PDF、人物卡片契约、印刷参数 |
+| [部署指南](https://project-kintrace.github.io/KinTrace/docs/deployment/) | 构建、compose、迁移与文档站 |
+| [FAQ](https://project-kintrace.github.io/KinTrace/docs/faq/) | 数据、规则、审批与导出常见问题 |
 
 ## 架构
 
-opic-techbase 由两个运行单元组成，共享同一套 `internal/service` 业务层：
+KinTrace 由两个运行单元组成，共享同一套 `internal/service` 业务层：
 
-- **`techbase`** —— 后端主服务。Gin 提供 `/api` REST 接口与 `/health`、`/metrics` 探针；启动时自动执行 goose 迁移与种子数据（幂等）；内置 Temporal worker（承载编排解释器与 SLA 看护工作流）与监控采样调度器。
-- **`frontend`** —— nginx 托管的 React SPA，含管理控制台与用户工作台两套界面。
+- **`techbase`** —— 后端主服务。Gin 提供 `/api/clan/*` REST 接口（40 个端点）与 `/health`、`/metrics` 探针，并托管构建后的前端产物；启动时自动执行 goose 迁移与 M5 种子（角色 / 权限 / 菜单 / 账号），全部幂等。
+- **`frontend`** —— React SPA（React 19 + Ant Design 6 + Redux Toolkit + Vite），含十一个家谱业务屏与常驻 AI 工作区。
 
 请求链路：
 
-- 浏览器 → Traefik（`techbase.<domain>`）→ `/api`、`/health`、`/metrics` 转发到 `techbase`，其余路径到 `frontend`。
+- 浏览器 → Gin（`app.port`，默认 `9680`）→ `/api/clan/*` 到族谱控制器，`/health` 与 `/metrics` 到探针，其余路径返回 `frontend/dist` SPA。
 
-数据面依赖：PostgreSQL 16（业务库，goose 迁移共 13 张表）、Redis（令牌吊销黑名单，可选）、NATS JetStream（领域事件，可选）、Temporal（流程运行时，可选）。
+数据面依赖：PostgreSQL 16（业务库 `clan_bs`；平台表 `sys_*` / `flow_*` / `audit_logs` / `ai_*` 之外，另有十个族谱聚合主表）、Redis（可选，默认关闭）、NATS JetStream（可选，默认 `inproc`）、Temporal（可选，默认 `local`）。零依赖默认配置（`AUTH_MODE=local`、`eventbus.driver=inproc`、`workflow.driver=local`）使整套系统无需 ZITADEL、Redis、NATS、Temporal 即可本地运行。
 
-所有业务接口使用统一的 `{"returnInfo":{"returnCode","errorMsg"},"data":...}` 信封，成功码 `SUC0000`，错误码为 OPIC O-ARC 七位码（3 位字母前缀 + 4 位数字）；鉴权为 JWT Bearer + RBAC 权限码，`*` 为超管位。
+所有业务接口使用统一的 `{"returnInfo":{"returnCode","errorMsg"},"data":...}` 信封，成功码 `SUC0000`；规则违反统一 `SYS1009`（ErrRule）+ 中文原因；权限拒绝 `SYS9103`。写接口按行为级权限码（`PERM-*`，M5 权限矩阵）鉴权。
 
 ### 核心能力
 
 | 能力 | 说明 |
 |---|---|
-| **管理控制台** | 仪表盘、系统管理、日志审计、消息中心、系统工具、审批中心、业务管理七大模块，共 57 个 REST 端点 |
-| **流程编排** | Temporal 驱动的 DSL 设计器（START / STEP / TIMER / CONDITION / END），支持发布、试运行与运行台账；早期自研审批流引擎（V1）保留运行兼容 |
-| **组织与权限** | 用户 / 角色 / 权限 / 资源树（菜单）；角色沿父级聚合继承；`*` 超管位 |
-| **日志与审计** | 操作 / 登录 / 审计日志与在线用户；登录日志记录 IP、地域、UA |
-| **本体注册表** | 七模型 YAML（M1 对象 / M2 行为 / M5 主体 / M6 流程 / MU 界面），供种子数据与表达式求值器消费 |
-| **可观测与运维** | `/health` 四探针、Prometheus 文本指标（`opic_techbase_*`）、优雅退出、登录限速退避 |
+| **人员档案** | 维护 2,757 条真实族人（男 1,988 / 女 769），含唯一 ID、整数世代、排行、字号、生平、备注、资料来源与原谱影像/OCR 溯源 |
+| **亲属与家庭** | 父母关系、家庭与家庭子女分组、只读派生子嗣数、世系树与关系图谱查询 |
+| **分支与字辈** | 三大分支（远祖世系 220 / 珠系先祖 143 / 铺背兆昌系 2394）、最高 56 世、兆昌系 22 字辈「兆万陞天子志绍贡廷士裕经时学名成华国文宏才开」 |
+| **导入与审批** | 字段选项驱动的预览、保存草稿、提交审核，仅对导入批次设一道人工审批（通过 / 驳回 / 退回修改 / 撤回） |
+| **数据校验** | 问题扫描、跨代修正、合并、孤儿删除、回滚与状态处置；R-01 拦截删除仍有有效关系引用的人员 |
+| **成谱导出** | 四版式：牒记式（`card_flow`）、欧式（`european_grid`）、苏式竖排（`su_vertical`）、宗法苏式（`su_classic`）；零依赖中文 PDF 引擎嵌入思源宋体 SC TTF（Type0 / Identity-H），支持封面、前后置页面、对开折痕与印刷参数 |
+| **统一人物卡片** | PDF 与网站共用一套 `PersonCard` 契约，关联亲属显示「姓名（唯一ID后6位）」 |
+| **统计与 AI 工作区** | 总览 / 世代 / 分支 / 问题统计，本体注册表注入与只读 SQL 工具 |
 
 ## 与其他工具的关系
 
-opic-techbase 是**业务底座**，不替代数据库、身份提供方、工作流引擎或网关，而是在它们之上提供管理与治理能力。
+KinTrace 是**家谱域应用**，不替代技术底座、数据库或身份提供方，而是在 opic-techbase 工程基线之上叠加中华家谱语义。
 
 | 层次 | 相关工具 | 关系 |
 |---|---|---|
-| 工程模式与视觉体系 | [gopherforge](https://github.com/SuperiorChuo/gopherforge)（MIT） | v3 重构（自 CloudWeGo Hertz）起作为技术选型与工程布局的基准，控制台玻璃主题移植自其前端并保留来源注释；本项目在其模式上扩展业务模块 |
-| 身份与认证 | ZITADEL | 作为 OIDC 身份提供方接入（Authorization Code + PKCE、JWKS RS256 验签、角色声明映射与自动 provisioning）；`AUTH_MODE=local` 保留本地回退 |
-| 流程运行时 | Temporal | 编排解释器、人工任务等待与 SLA 定时器由 Temporal 承载；V1 自研引擎保留运行兼容 |
-| 事件总线 | NATS JetStream | 流程事件（`instance.started` / `task.created` / `instance.completed` / `sla.exceeded`）旁路发布，失败不阻塞主流程 |
-| 数据与缓存 | PostgreSQL（Pigsty 供给）、Redis | PG 承载业务数据与迁移；Redis 仅用于令牌吊销，未启用时静默降级 |
-| 入口与分发 | Traefik、Harbor | Traefik 负责子域路由与 TLS；Harbor 存放后端与前端镜像 |
-
-如果你需要一个能管理账号权限、审计留痕与审批流程，并提供统一 API 信封与本体注册表的内部平台底座，那是本项目覆盖的范围；如果只需要单个业务系统的 CRUD，直接写业务服务更轻。
+| 工程基线 | [opic-techbase](https://github.com/Project-Opic/opic-techbase) | 平台级 fork：底座仅承载技术设施层，家谱业务语义层归本应用 |
+| 工程模式与视觉体系 | [gopherforge](https://github.com/SuperiorChuo/gopherforge)（MIT） | 经基线 fork 继承的技术选型与工程布局基准 |
+| 文档站引擎 | [OINK](https://oink.pgsty.com/)（Hugo Module `github.com/pgsty/oink`） | 数据驱动落地页、Docs 阅读外壳、离线搜索、每页 Markdown 与 `llms.txt`；由 `site/` 构建并发布到 GitHub Pages |
+| 身份与认证 | ZITADEL（可选） | OIDC 身份提供方；`AUTH_MODE=local` 为零依赖本地回退（`admin` / `admin123`） |
+| 授权 | Casbin RBAC | 行为级权限码 `PERM-*`（M5 权限矩阵） |
+| 数据 | PostgreSQL 16 | 承载平台表与十个族谱聚合主表；本地离线开发使用内嵌 PostgreSQL |
+| 数据来源 | 《铺背罗氏四修族谱》校勘数据 | 2,757 人真实数据集，含唯一 ID 与源记录溯源；不设 200 人上限或授权码限制 |
 
 ## 仓库结构
 
 | 组件 | 路径 | 说明 |
 |---|---|---|
-| **后端服务** | [`cmd/techbase/`](cmd/techbase) | 组合根：配置 → 日志 → PostgreSQL（goose）→ 种子 → Redis → Gin → Temporal worker → 优雅退出 |
-| **HTTP 层** | [`internal/api/`](internal/api) | `routes.go` 路由表、`common` 响应助手、`auth` / `meta` / `business` / `flow` / `system` 控制器 |
-| **业务层** | [`internal/service/`](internal/service) | 认证、RBAC、流程、工作台、客户、种子；`engine/` 为 V1 审批流引擎 |
-| **共享库** | [`pkg/`](pkg) | 错误码、日志、Redis、令牌、指标、健康检查、优雅退出、事件总线、工作流封装、Temporal 流程 DSL |
-| **数据库迁移** | [`migrations/`](migrations) | goose 序号迁移（13 张表），启动自动 Up |
-| **本体模型** | [`models/`](models) | 七模型 YAML（M1/M2/M5/M6/MU），供本体注册表与种子流程使用 |
-| **前端** | [`frontend/`](frontend) | React 19 + Ant Design 6 + Redux Toolkit + React Router 7 + Vite；`@xyflow/react` 流程设计器 |
-| **部署编排** | [`docker-compose.yml`](docker-compose.yml)、[`docker-compose.infra.yml`](docker-compose.infra.yml)、[`Dockerfile`](Dockerfile) | 应用栈（后端 / 前端）与数据栈（PG / Redis）分离 |
-| **文档** | [`docs/`](docs) | 入门、部署、运维、FAQ |
+| **后端服务** | [`cmd/techbase/`](cmd/techbase) | 组合根（继承基线）：配置 → 日志 → PostgreSQL（goose）→ 种子 → Gin → 优雅退出 |
+| **HTTP 层** | [`internal/api/`](internal/api) | `routes.go` 路由表与 `clan/` 控制器（`/api/clan/*` 约 40 端点，写接口挂 `PERM-*`），以及 `assistant` / `sql` 路由组 |
+| **业务层** | [`internal/service/clan/`](internal/service/clan) | CRUD、导入、校验、报表、联动、命名、导出配置与渲染、PDF 引擎（`pdf.go` / `pdf_ext.go`）、统一人物卡片（`person_card.go`） |
+| **共享库** | [`pkg/`](pkg) | 错误码、日志、Redis、令牌、指标、健康检查、优雅退出、事件总线、工作流封装（继承基线） |
+| **数据库迁移** | [`migrations/`](migrations) | goose 序号迁移；`000005_clan_business.sql` ~ `000007_export_preset.sql` 为家谱业务 DDL 与导出预设 |
+| **本体模型** | [`models/`](models) | 七模型 YAML（M1/M2/M3/M5/M6/M7/MU）+ `manifest.json` |
+| **前端** | [`frontend/`](frontend) | React 19 + Ant Design 6 + Redux Toolkit + Vite；`src/pages/clan/` 十一个业务屏 + AI 工作区 |
+| **字体资源** | [`resources/fonts/`](resources/fonts) | 思源宋体 SC TTF（Regular / Bold），由 PDF 引擎嵌入 |
+| **文档站** | [`site/`](site/) | OINK（Hugo Module）官方文档站，发布到 GitHub Pages |
+| **开发手册** | [`docs/`](docs) | 入门、部署、运维、FAQ（继承基线手册） |
+| **部署编排** | [`docker-compose.yml`](docker-compose.yml)、[`docker-compose.infra.yml`](docker-compose.infra.yml)、[`Dockerfile`](Dockerfile) | 应用栈与数据栈 |
 
 ## 基础软件依赖
 
-版本以 `go.mod`、`frontend/package.json` 与 Dockerfile 为准；基础设施版本为生产部署实际使用的版本。
+版本以 `go.mod`、`frontend/package.json` 与 Dockerfile 为准。
 
 ### 运行时与基础设施
 
@@ -92,9 +105,9 @@ opic-techbase 是**业务底座**，不替代数据库、身份提供方、工�
 | Redis | 8（可选） | <https://github.com/redis/redis> |
 | NATS Server | 2.14（可选） | <https://github.com/nats-io/nats-server> |
 | Temporal | 1.29（可选） | <https://github.com/temporalio/temporal> |
-| Traefik | v3 | <https://github.com/traefik/traefik> |
-| nginx | （前端托管） | <https://github.com/nginx/nginx> |
 | Node.js | 20+（构建阶段） | <https://github.com/nodejs/node> |
+| Hugo（文档站） | 0.172+ | <https://github.com/gohugoio/hugo> |
+| OINK（文档主题） | 固定见 `site/go.mod` | <https://github.com/pgsty/oink> |
 
 ### 后端（Go 模块）
 
@@ -109,8 +122,6 @@ opic-techbase 是**业务底座**，不替代数据库、身份提供方、工�
 | `github.com/nats-io/nats.go` | v1.54.0 | <https://github.com/nats-io/nats.go> |
 | `go.temporal.io/sdk` | v1.49.0 | <https://github.com/temporalio/sdk-go> |
 | `go.uber.org/zap` | v1.28.0 | <https://github.com/uber-go/zap> |
-| `gopkg.in/natefinch/lumberjack.v2` | v2.2.1 | <https://github.com/natefinch/lumberjack> |
-| `golang.org/x/crypto` | v0.57.0 | <https://github.com/golang/crypto> |
 | `gopkg.in/yaml.v3` | v3.0.1 | <https://github.com/go-yaml/yaml> |
 
 ### 前端（npm）
@@ -119,121 +130,111 @@ opic-techbase 是**业务底座**，不替代数据库、身份提供方、工�
 |---|---|---|
 | `react` / `react-dom` | 19 | <https://github.com/facebook/react> |
 | `antd` | 6 | <https://github.com/ant-design/ant-design> |
-| `@ant-design/icons` | 6 | <https://github.com/ant-design/ant-design-icons> |
 | `@reduxjs/toolkit` | 2.5 | <https://github.com/reduxjs/redux-toolkit> |
 | `react-router-dom` | 7.2 | <https://github.com/remix-run/react-router> |
-| `axios` | 1.8 | <https://github.com/axios/axios> |
 | `@xyflow/react` | 12.3 | <https://github.com/xyflow/xyflow> |
+| `axios` | 1.8 | <https://github.com/axios/axios> |
+| `xlsx` | 0.18.5 | <https://github.com/SheetJS/sheetjs> |
 | `vite` | 8 | <https://github.com/vitejs/vite> |
 | `typescript` | 5.8 | <https://github.com/microsoft/TypeScript> |
 
-以上第三方组件均使用宽松许可证（MIT / Apache-2.0 / BSD），具体条款以上游仓库为准。
+以上第三方组件均采用宽松许可证（MIT / Apache-2.0 / BSD），具体条款见各上游仓库。
 
 ## 使用
 
 ### 本地开发环境
 
-前置：Go 1.27+、Node 20+、一个 PostgreSQL 16 实例（Redis / NATS / Temporal 可选）。
+前置条件：Go 1.27+、Node 20.12+ 与可达的 PostgreSQL 16 实例。零依赖默认配置无需 Redis、NATS、Temporal 或 ZITADEL。
 
 ```bash
-# 1) 建库并配置连接（可用 GO_TECHBASE_DSN 整串覆盖）
-createdb go_techbase
+# 1) 配置（configs/config.yml，或通过环境变量覆盖）
+#    数据库：127.0.0.1:54329 / clan_bs，app.port: 9680，auth.mode: local
 
-# 2) 启动后端（自动 goose 迁移 + 种子，幂等）
-make dev                 # → http://localhost:9680
+# 2) 启动后端（goose 迁移 + M5 种子，幂等）
+make dev          # 或 go run ./cmd/techbase → http://localhost:9680
 
-# 3) 启动前端开发服务器（proxy → 9680）
-make frontend-install && make dev-frontend   # → http://localhost:5173
+# 3) 前端（开发模式）
+make frontend-install && make dev-frontend   # http://localhost:5173，代理 → 9680
 ```
 
-默认账号（`AUTH_MODE=local`）：`admin/admin123`（超管）、`sales/123456`、`cmanager/123456`、`gm/123456`。
+默认账号（`AUTH_MODE=local`）：
 
-一键全栈（自带 PG + Redis）：
+| 账号 | 密码 | 角色 |
+|---|---|---|
+| `admin` | admin123 | 系统管理员（代码级注入超管） |
+
+一键全栈（compose）：
 
 ```bash
 cp .env.example .env
-make compose-up          # 数据栈 → 应用栈（网关 :8000，后端调试口 127.0.0.1:9680）
+make compose-up           # 数据栈（--wait）→ 应用栈
 make compose-down
 ```
 
-冒烟路径：`sales` 登录 → 建草稿 → 提交（启动审批流，状态「待客户经理审批」）→ `cmanager` 待办通过 → `gm` 待办通过 → 客户状态「已通过」，流程实例 `APPROVED`。
-
-### 单独构建
+### 构建与检查
 
 ```bash
 make build                 # 后端二进制 → bin/techbase
 make frontend-build        # 前端产物 → frontend/dist
-
 make test                  # 单元测试
 make lint                  # go vet
-make migrate-status        # 查看迁移状态
+make migrate-status        # 迁移状态
+```
+
+### 文档站预览
+
+```bash
+cd site
+make dev                   # 本地 OINK 预览（HUGO_MODULE_REPLACEMENTS）
+make build                 # 生产构建 → site/public
 ```
 
 ## 部署
 
-生产部署通过 `make deploy-prod` 完成：rsync 源码到目标机 → 在目标机构建镜像 → 复制 compose 与配置 → `docker compose up -d`。迁移在容器启动时自动执行。
+生产部署通过 `make deploy-prod` 执行：同步源码到目标主机、在目标机构建镜像、拷贝 compose 与配置文件，然后 `docker compose up -d`；容器启动时自动执行迁移与种子。官方文档站由 [`.github/workflows/github-pages.yaml`](.github/workflows/github-pages.yaml) 构建并发布到 GitHub Pages。
 
-```bash
-make deploy-prod           # 构建 + 部署 + 拉起
-make deploy-prod-down      # 停止应用栈
-```
-
-关键环境变量（完整清单见 [部署指南](docs/DEPLOYMENT.md)）：
+关键环境变量（完整列表见[部署指南](https://project-kintrace.github.io/KinTrace/docs/deployment/)）：
 
 | 变量 | 说明 |
 |---|---|
-| `GO_TECHBASE_DSN` | 整串 DSN 覆盖 database 段 |
+| `APP_PORT` | HTTP 端口（默认 `9680`） |
 | `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_SSLMODE` | PostgreSQL 连接 |
-| `APP_PORT` | HTTP 端口（默认 9680） |
-| `JWT_SECRET` | HS256 会话密钥 |
-| `AUTH_MODE` | `local` 或 `zitadel` |
-| `ZITADEL_ISSUER/ZITADEL_CLIENT_ID/ZITADEL_CLIENT_SECRET/ZITADEL_REDIRECT_URL` | ZITADEL OIDC 参数 |
-| `REDIS_ENABLED/REDIS_HOST/REDIS_PORT/REDIS_PASSWORD` | Redis（令牌吊销） |
-| `METRICS_ENABLED` | `/metrics` 与采集中间件 |
-| `LOG_LEVEL` | 日志级别（默认 `info`） |
-
-### 分发渠道
-
-镜像推送到内部 Harbor：后端 `192.168.3.200:18700/opic/techbase`，前端 `192.168.3.200:18700/opic/techbase-frontend`（`make harbor-push`）。
+| `AUTH_MODE` / `JWT_SECRET` | `local` 回退 / 会话密钥 |
+| `EVENTBUS_DRIVER` / `WORKFLOW_DRIVER` | `inproc` / `local` 零依赖默认 |
+| `REDIS_ENABLED` | Redis（可选，默认关闭） |
+| `METRICS_ENABLED` | `/metrics` 探针 |
 
 ## 贡献
 
-提交前请确认：
+提交 PR 前请确认：
 
-1. `go build ./...`、`go vet ./...` 通过，且 `cd frontend && npm run build` 通过；
-2. 新增或修改接口时保持 `returnInfo` 信封与 OPIC O-ARC 错误码口径不变；
-3. 涉及数据库变更时新增 goose 迁移文件（禁止 AutoMigrate），并保证 `Down` 可回滚。
+1. `go build ./...`、`go vet ./...` 与 `cd frontend && npm run build` 均通过。
+2. 增删改接口保持 `returnInfo` 信封与 OPIC O-ARC 错误码不变。
+3. 表结构变更以新的 goose 迁移提交（禁止 `AutoMigrate`），并提供可用的 `Down`。
+4. 规则违反（`R-*`）在服务层保留中文说明；删除保持逻辑删除（`flag=0`）并遵守 R-01 引用拦截。
 
-分支与提交信息沿用 `feat|fix|docs|chore(scope): 说明` 格式。
-
-提交贡献即表示同意以[木兰宽松许可证第 2 版](LICENSE)授权该贡献。
+分支名与提交信息遵循 `feat|fix|docs|chore(scope): summary`。提交贡献即表示同意以 [Mulan PSL v2](LICENSE) 授权。
 
 ## 路线图
 
-本仓库不维护长期功能路线图，计划与进展以下列方式公开：
-
-- **已完成**（近期）：v3 重构落到 gopherforge 工程模式（Gin + goose + zap + 健康检查/指标 + 优雅退出，功能基线 100% 保留）；Temporal 流程编排设计器（DSL 设计、发布、试运行、运行台账）；事件总线与工作流驱动切换，NATS + Temporal 生产接线实测通过。
-- **待办**（已知缺口）：控制台模块中依赖后端服务的部分——部门管理 / 岗位管理 / 租户管理 / 租户套餐 / 系统设置 / 短信管理 / 代码生成 / OAuth2 应用 / Webhook 订阅 / 文件管理 / 定时任务 / 告警规则 / Redis·MySQL 独立监控页。
-- **限制**：V1 审批流与 Temporal 编排设计器是两套语义，通过 `flow_definition` 表的 `flow_type` 分流；Temporal 解释器的人工节点仅支持 `APPROVE` / `REJECT` 结论（不支持「退回指定节点」）。
+- **近期完成**：2,757 人真实数据集导入（含唯一 ID 与溯源）、十个业务对象、四版式 PDF 成谱（零依赖中文字体引擎）、统一人物卡片、数据校验规则、导入审批闸门与 OINK 文档站。
+- **后续方向**：更丰富的关系图谱与世系树交互、更多字辈与分支统计、持续完善原谱影像/OCR 溯源关联。
 
 ## 社区
 
-- **问题与建议**：通过仓库 Issue 反馈，附复现步骤与环境信息（版本、迁移号、部署方式）。
-- **内部沟通**：OPIC 平台团队；生产问题走运维值班渠道。
+- **问题与建议**：提交仓库 issue，并附复现步骤与环境信息（版本、迁移号、部署方式）。
 
 ## 安全与支持
 
-- **报告漏洞**：请勿公开提交 Issue，直接联系平台团队。安全基线包括登录限速退避、操作审计（含 IP / 地域 / UA）、数据库错误不回显、会话可强制失效。
-- **支持范围**：当前主分支与生产部署版本。
+- **漏洞报告**：请勿公开 issue，直接联系维护者。安全基线包括 Casbin RBAC、写接口 `SYS9103` 权限拒绝、只读 SQL 白名单与强制 `LIMIT`、管理写操作审计日志。
+- **支持范围**：当前 `main` 分支。
 
 ## 许可证
 
 Copyright © 2026 wjluo
 
-本项目采用**木兰宽松许可证第 2 版（Mulan PSL v2）**，全文见 [`LICENSE`](LICENSE)，也可从 <http://license.coscl.org.cn/MulanPSL2> 获取。
-
-在遵守许可证条款的前提下，你可以自由复制、使用、修改和分发本软件，包括商业使用；分发时需保留版权与许可声明。许可证第 3 条明确不授予商标许可，第 5 条按「现状」提供软件、不附带任何明示或默示担保。
+本项目采用 **木兰宽松许可证，第 2 版（Mulan PSL v2）** 授权，全文见 [`LICENSE`](LICENSE)，亦可见 <http://license.coscl.org.cn/MulanPSL2>。
 
 ### 第三方与移植代码
 
-- **gopherforge**（MIT）：v3 重构起作为工程模式与技术选型基准；管理控制台视觉体系（玻璃主题、登录页、Dashboard 样式）移植自其前端，移植文件头部保留来源注释；其 MIT 许可声明继续适用于该部分代码。
+- **opic-techbase**（Mulan PSL v2）：本仓库为平台级 fork，技术设施层继承基线，基线的许可证继续适用于该部分。
